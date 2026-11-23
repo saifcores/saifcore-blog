@@ -7,7 +7,8 @@ export default function NewArticlePage() {
         New article
       </h1>
       <p className="mt-1 text-sm text-[var(--text-secondary)]">
-        Create bilingual MDX content. At least one locale is required.
+        English starts enabled. Topic, series, and publish state apply to every
+        locale you turn on.
       </p>
       <div className="mt-8">
         <ArticleEditor mode="create" />

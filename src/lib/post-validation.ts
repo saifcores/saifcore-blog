@@ -1,4 +1,5 @@
 import { ARTICLE_KINDS } from "./admin-constants";
+import { isTopicId } from "./journal";
 import type { ArticleKind, PostFrontmatter } from "./types";
 
 export type ValidationError = {
@@ -60,8 +61,36 @@ export function validateFrontmatter(
       message: "Cover path must start with /.",
     });
   }
+  if (data.topic && !isTopicId(data.topic)) {
+    errors.push({
+      field: field("topic"),
+      message: "Select a known topic.",
+    });
+  }
+  if (data.series && !SLUG_PATTERN.test(data.series)) {
+    errors.push({
+      field: field("series"),
+      message: "Series must use lowercase letters, numbers, and hyphens.",
+    });
+  }
+  if (data.seriesPart != null && !isPositiveInt(data.seriesPart)) {
+    errors.push({
+      field: field("seriesPart"),
+      message: "Series part must be a positive whole number.",
+    });
+  }
+  if (data.startHere != null && !isPositiveInt(data.startHere)) {
+    errors.push({
+      field: field("startHere"),
+      message: "Start-here order must be a positive whole number.",
+    });
+  }
 
   return errors;
+}
+
+function isPositiveInt(value: unknown): boolean {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
 export function parseListInput(value: string): string[] {

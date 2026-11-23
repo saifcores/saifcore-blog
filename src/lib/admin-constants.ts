@@ -1,4 +1,4 @@
-import type { ArticleKind } from "./types";
+import type { ArticleKind, TopicId } from "./types";
 
 export const ADMIN_LOCALES = ["en", "fr"] as const;
 
@@ -16,6 +16,18 @@ export const RELATED_PROJECTS = [
   "double-entry-ledger",
   "unified-api-gateway",
 ] as const;
+
+export const TOPIC_LABELS: Record<TopicId, string> = {
+  payments: "Payments",
+  reliability: "Reliability",
+  architecture: "Architecture",
+  "ai-agents": "AI agents",
+  templates: "Templates",
+};
+
+export const SERIES_LABELS: Record<string, string> = {
+  "payment-states-that-lie": "Payment states that lie",
+};
 
 export const KIND_LABELS: Record<
   "en" | "fr",
