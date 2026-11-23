@@ -133,6 +133,7 @@ export async function getAllAdminPosts(): Promise<AdminPostSummary[]> {
       relatedProjects: primary.frontmatter.relatedProjects ?? [],
       coverImage: getArticleCover(slug, primary.frontmatter.cover),
       readingTime: "",
+      readingMinutes: 0,
       locales,
       isDraft,
     });

@@ -15,10 +15,18 @@
   "nav": {
     "primary": "Navigation principale",
     "articles": "Articles",
+    "topics": "Sujets",
+    "series": "Séries",
+    "about": "À propos",
+    "search": "Recherche",
+    "menu": "Menu",
+    "close": "Fermer",
     "portfolio": "Portfolio",
     "language": "Langue",
     "localeEn": "English",
     "localeFr": "Français",
+    "localeShortEn": "EN",
+    "localeShortFr": "FR",
     "bookCall": "Réserver un appel"
   },
   "home": {
@@ -27,7 +35,12 @@
     "title": "Articles & Insights",
     "subtitle": "Guides d'architecture, ADR et techniques pratiques issus de la conception de rails de paiement, backends distribués et plateformes résilientes en Afrique et au-delà.",
     "portfolioCta": "Voir le portfolio",
-    "portfolioHint": "Études de cas, services et expérience sur saifcore.tech"
+    "portfolioHint": "Études de cas, services et expérience sur saifcore.tech",
+    "allTopics": "Tous les sujets",
+    "empty": "Rien dans ce sujet pour l'instant.",
+    "showing": "{shown} sur {total}",
+    "loadMore": "Voir la suite",
+    "edition": "Édition"
   },
   "articles": {
     "readArticle": "Lire l'article",
@@ -50,7 +63,14 @@
     "endCtaTitle": "Vous voulez appliquer cela sur votre plateforme ?",
     "endCtaSubtitle": "Décrivez votre paysage technique et vos contraintes — je vous donnerai un avis direct s'il y a un fit technique.",
     "endCtaButton": "Prendre contact",
-    "endCtaPortfolio": "Voir le portfolio"
+    "endCtaPortfolio": "Voir le portfolio",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "minutesShort": "{count} min",
+    "initials": "SD",
+    "onThisPage": "Sur cette page",
+    "sections": "{current} / {count}",
+    "readProgress": "{minutes} min restantes · {progress} %",
+    "backToTop": "Haut de page"
   },
   "unpublished": {
     "badge": "Bientôt",
@@ -67,6 +87,133 @@
     "portfolio": "Portfolio",
     "linkedin": "LinkedIn",
     "github": "GitHub",
-    "rss": "Flux RSS"
+    "rss": "Flux RSS",
+    "read": "Lire",
+    "topics": "Sujets",
+    "series": "Séries",
+    "about": "À propos",
+    "author": "Auteur"
+  },
+  "topics": {
+    "metaTitle": "Sujets",
+    "metaDescription": "Textes rangés par la pression qu'ils traitent : paiements, fiabilité, architecture, agents, modèles.",
+    "indexTitle": "Sujets",
+    "indexDek": "Cinq rayons. Chaque texte n'en occupe qu'un.",
+    "crumb": "Sujets",
+    "articles": "{count, plural, one {# texte} other {# textes}}",
+    "oneSeries": "1 série",
+    "updated": "Mis à jour {date}",
+    "seriesInTopic": "Série dans ce sujet",
+    "seriesMeta": "{published} sur {parts} publiés",
+    "readSeries": "Lire la série",
+    "subscribeTitle": "Le rayon {topic}, une fois par mois",
+    "rss": "RSS du sujet",
+    "sort": "Trier",
+    "newest": "Plus récents",
+    "oldest": "Plus anciens",
+    "reading": "Lecture la plus courte",
+    "empty": "Aucun texte publié sur ce rayon.",
+    "showing": "{shown} sur {total} dans {topic}",
+    "items": {
+      "payments": {
+        "title": "Paiements",
+        "description": "États, retries, ledgers, et le moment où le PSP et vos livres divergent."
+      },
+      "reliability": {
+        "title": "Fiabilité",
+        "description": "Timeouts, retries, et ce que le système fait pendant que l'incident est encore ouvert."
+      },
+      "architecture": {
+        "title": "Architecture",
+        "description": "Frontières, revues, et décisions qui tiennent au rail suivant."
+      },
+      "ai-agents": {
+        "title": "Agents IA",
+        "description": "Là où un agent peut déplacer de l'argent, et la couche de confiance devant."
+      },
+      "templates": {
+        "title": "Modèles",
+        "description": "Les plans dont ce blog part : incidents, ADR, briefs."
+      }
+    }
+  },
+  "seriesPage": {
+    "metaTitle": "Séries",
+    "metaDescription": "Des textes qui partagent une question et sortent en parties numérotées.",
+    "indexTitle": "Séries",
+    "indexDek": "Une question, plusieurs parties. Une partie en brouillon reste visible tant qu'elle n'est pas publiée.",
+    "kicker": "{count} parties",
+    "partLabel": "Partie {part}",
+    "draft": "En brouillon",
+    "items": {
+      "payment-states-that-lie": {
+        "title": "Les états de paiement qui mentent",
+        "description": "SUCCESS, FAILED, et l'écart entre le ledger, le PSP et le client."
+      }
+    }
+  },
+  "subscribe": {
+    "email": "E-mail",
+    "submit": "S'inscrire",
+    "hint": "Un texte par mois. L'édition suit la langue choisie.",
+    "invalid": "Cette adresse ne sera pas livrée.",
+    "unavailable": "La liste n'accepte pas d'adresse pour le moment.",
+    "successTitle": "Enregistré",
+    "successBody": "{email} est sur la liste. Statut : <settled>settled</settled>.",
+    "change": "Utiliser une autre adresse"
+  },
+  "search": {
+    "label": "Rechercher un texte",
+    "placeholder": "Titres, tags, extraits",
+    "articles": "Textes",
+    "recent": "Récents",
+    "tags": "Tags",
+    "tagCount": "{count, plural, one {# texte} other {# textes}}",
+    "empty": "Aucun résultat pour « {query} »",
+    "hint": "Essayez un sujet, ou un mot du titre.",
+    "navigate": "déplacer",
+    "open": "ouvrir"
+  },
+  "notFound": {
+    "method": "GET",
+    "status": "404 Introuvable",
+    "retry": "retry-after: jamais",
+    "title": "Cette URL n'est pas un texte.",
+    "body": "Le chemin ne correspond à aucun texte publié. Cherchez, ou partez du rayon ci-dessous.",
+    "search": "Rechercher",
+    "home": "Tous les textes"
+  },
+  "about": {
+    "metaTitle": "À propos",
+    "metaDescription": "Saïfoulaye Diallo écrit sur les états de paiement, les ledgers et les backends qui doivent rester debout.",
+    "kicker": "Auteur",
+    "title": "J'écris la décision, puis le système qui doit lui survivre.",
+    "body": "Saïfoulaye Diallo. Rails de paiement, ledgers, et les backends derrière — surtout là où un timeout et un retry peuvent déplacer l'argent deux fois.",
+    "portfolio": "Portfolio",
+    "linkedin": "LinkedIn",
+    "github": "GitHub",
+    "place": "Dakar · remote",
+    "focus": "Là où le travail se pose",
+    "focusItems": {
+      "rails": {
+        "title": "Rails de paiement",
+        "body": "Callbacks, timeouts, et les états qu'un PSP ne cautionnera pas."
+      },
+      "ledgers": {
+        "title": "Ledgers",
+        "body": "La partie double quand SUCCESS chez vous est FAILED chez eux."
+      },
+      "backends": {
+        "title": "Backends",
+        "body": "La frontière qui répond encore quand une dépendance ne répond plus."
+      },
+      "agents": {
+        "title": "Agents",
+        "body": "Ce qu'un agent peut décider, et ce qui doit rester dans le code."
+      }
+    },
+    "selected": "Textes choisis",
+    "contact": "Un système concret",
+    "contactBody": "Apportez le rail, la panne et la contrainte. S'il y a un fit technique, la réponse est directe."
   }
 }

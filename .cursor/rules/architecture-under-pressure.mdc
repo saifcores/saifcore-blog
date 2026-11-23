@@ -1,0 +1,27 @@
+---
+description: House format for blog articles — Architecture Under Pressure.
+globs: content/**/*.mdx
+alwaysApply: false
+---
+
+# Architecture Under Pressure
+
+Every **new or rewritten** article uses this skeleton. Do not retrofit old posts unless asked. Keep EN and FR equivalent.
+
+Open on a **real incident question**, not a definition. Example:
+
+> A transaction is debited. The PSP times out. Your API returns 500. The client retries. What do you do?
+
+Then walk these sections **in order**:
+
+1. **Situation** — what actually happened (actors, money, time, signals).
+2. **Naïve architecture** — the obvious design and why it fails under that pressure.
+3. **Options** — named A / B / C. Real alternatives, not straw men.
+4. **Trade-offs** — table: cost, complexity, consistency, availability.
+5. **Decision** — the choice and why. One sentence a manager can repeat.
+6. **Failure scenario** — how the system behaves *during* the incident (retries, timeouts, late callbacks).
+7. **Architecture lesson** — one generalizable principle. End with a quotable line.
+
+Voice: concrete (IDs, amounts, roles). Tables over lectures. Callout for the trap. No generic “add retries carefully.”
+
+Canonical outline: `content/en/architecture-under-pressure.mdx` and `content/fr/architecture-under-pressure.mdx`.

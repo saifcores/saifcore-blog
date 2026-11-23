@@ -1,0 +1,115 @@
+---
+title: Architecture Under Pressure
+excerpt: >-
+  A transaction is debited. The PSP times out. Your API returns 500. The client
+  retries. What do you do? The seven-move outline this blog writes from.
+kind: document
+publishedAt: '2026-09-07'
+tags:
+  - architecture
+  - template
+  - payments
+  - incidents
+  - trade-offs
+relatedProjects:
+  - pan-african-payment-sdk
+draft: true
+cover: /images/articles/architecture-reviews-that-help.svg
+topic: reliability
+---
+Every article on this blog starts from a **live scenario**, not a definition.
+
+A transaction is debited. The PSP times out. Your API returns 500. The client retries. **What do you do?**
+
+Then the same seven moves, in order. Recruiters, managers, and engineers should be able to follow the pressure without a glossary.
+
+## The seven moves
+
+| # | Move | What it answers |
+| - | ---- | --------------- |
+| 1 | **Situation** | What actually happened. |
+| 2 | **Naïve architecture** | Why the obvious design fails. |
+| 3 | **Options** | A / B / C — real alternatives. |
+| 4 | **Trade-offs** | Cost, complexity, consistency, availability. |
+| 5 | **Decision** | Your choice, and why. |
+| 6 | **Failure scenario** | How the system behaves *during* the incident. |
+| 7 | **Architecture lesson** | The principle that survives the next rail. |
+
+If a section is missing, the piece is a take, not a decision.
+
+## Worked example
+
+### 1. Situation
+
+Payout `PAY-33108`, 85,000 XOF. The PSP does not go down — it goes **slow** (5–8s). The client timeout is 3s. The API returns 500. The client fires the same payout again. Then again. Ninety seconds, three requests, one sale.
+
+### 2. Naïve architecture
+
+Treat each inbound HTTP request as a new command. A timeout looks like “the debit never happened.” The retry becomes a second transfer. Finance finds it in the settlement file, not in the request log.
+
+### 3. Options
+
+- **A** — New UUID on every attempt. Simple client. No memory of intent.
+- **B** — Client-supplied idempotency header. Works until the retry loop mints a fresh key.
+- **C** — Key hashed from **merchant + order + amount**. The business intent, not the ticket.
+
+### 4. Trade-offs
+
+| | Cost | Complexity | Consistency | Availability |
+| --- | --- | --- | --- | --- |
+| **A** | Low | Low | Breaks on retry | Client stays “up” by paying twice |
+| **B** | Low | Medium | Holds only if the key is stable | Same as A if the header resets |
+| **C** | Low | Medium | One economic fact per intent | Retries are cheap; money moves once |
+
+### 5. Decision
+
+**C.** The endpoint rejects a random UUID. All three retries carry the same key. Calls two and three return the original in-flight response. No second transfer.
+
+Same rule as [the retry storm that almost paid a merchant twice](/articles/retry-storm-double-payout).
+
+### 6. Failure scenario
+
+During the incident the provider is still crawling. The client sees timeouts. The API looks broken. The ledger does not. One debit is in flight; duplicates are discarded. Support has no merchant ticket. Finance has nothing to explain. Engineering has a log line three requests wide.
+
+### 7. Architecture lesson
+
+Retries are inevitable. Silence is not permission to move money again.
+
+> **Idempotency is not a header. It is a business key that must survive every timeout, every retry, and every eager client.**
+
+<Callout variant="warning">
+  If the key can change between attempts, the safety net was never there.
+  The naïve design always looks fine in staging — staging rarely times out.
+</Callout>
+
+## Copy this outline
+
+```md
+<!-- Opening: 4–6 sentences. Debit / timeout / status / retry. End on “What do you do?” -->
+
+## Situation
+## Naïve architecture
+## Options
+## Trade-offs
+## Decision
+## Failure scenario
+## Architecture lesson
+```
+
+Fill the trade-offs table before you write the decision. If you cannot name a real B, you have not decided — you have narrated A.
+
+## Quality bar
+
+- [ ] Opens on a scenario a finance lead would recognize
+- [ ] Naïve design is something a competent team would actually ship
+- [ ] Three options, not one hero and two jokes
+- [ ] Trade-offs name cost, complexity, consistency, availability
+- [ ] Decision is one sentence a manager can repeat in a standup
+- [ ] Failure scenario describes runtime, not morals
+- [ ] Lesson generalizes past this PSP, this rail, this Thursday
+
+## Bottom line
+
+Architecture writing that skips options and trade-offs is a war story. Architecture writing that skips the failure scenario is a slide.
+
+> **Start from the incident. End on the principle. The seven moves are how you get from one to the other without lying to finance.**

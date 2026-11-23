@@ -2,11 +2,13 @@ import matter from "gray-matter";
 import readingTime from "reading-time";
 import { getArticleCover } from "./article-covers";
 import { listMdxSlugs, readMdxSource } from "./content-store";
+import { readEditorial } from "./journal";
 import type { Post, PostMeta } from "./types";
 
 function parsePost(slug: string, raw: string): Post {
   const { data, content } = matter(raw);
   const stats = readingTime(content);
+  const editorial = readEditorial(data);
 
   return {
     meta: {
@@ -21,6 +23,8 @@ function parsePost(slug: string, raw: string): Post {
       tags: data.tags ?? [],
       relatedProjects: data.relatedProjects ?? [],
       readingTime: stats.text,
+      readingMinutes: Math.max(1, Math.round(stats.minutes)),
+      ...editorial,
     },
     content,
   };

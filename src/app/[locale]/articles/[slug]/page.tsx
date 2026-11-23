@@ -135,7 +135,7 @@ export default async function ArticlePage({ params }: Props) {
             </p>
           </header>
 
-          <div className="prose-article mt-10 max-w-3xl sm:mt-12">
+          <div id="article-body" className="prose-article mt-10 max-w-3xl sm:mt-12">
             {content}
           </div>
         </div>

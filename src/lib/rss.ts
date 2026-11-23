@@ -15,6 +15,7 @@ type BuildRssInput = {
   channelTitle: string;
   channelDescription: string;
   posts: PostMeta[];
+  feedPath?: string;
 };
 
 export function buildRssFeed({
@@ -23,9 +24,10 @@ export function buildRssFeed({
   channelTitle,
   channelDescription,
   posts,
+  feedPath,
 }: BuildRssInput): string {
   const prefix = locale === "fr" ? "/fr" : "";
-  const feedUrl = `${siteUrl}${prefix}/feed.xml`;
+  const feedUrl = `${siteUrl}${feedPath ?? `${prefix}/feed.xml`}`;
   const homeUrl = `${siteUrl}${prefix || "/"}`;
 
   const items = posts

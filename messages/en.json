@@ -15,10 +15,18 @@
   "nav": {
     "primary": "Primary navigation",
     "articles": "Articles",
+    "topics": "Topics",
+    "series": "Series",
+    "about": "About",
+    "search": "Search",
+    "menu": "Menu",
+    "close": "Close",
     "portfolio": "Portfolio",
     "language": "Language",
     "localeEn": "English",
     "localeFr": "Français",
+    "localeShortEn": "EN",
+    "localeShortFr": "FR",
     "bookCall": "Book a call"
   },
   "home": {
@@ -27,7 +35,12 @@
     "title": "Articles & Insights",
     "subtitle": "Architecture guides, ADRs, and practical techniques from designing payment rails, distributed backends, and resilient platforms in Africa and beyond.",
     "portfolioCta": "View portfolio",
-    "portfolioHint": "Case studies, services, and experience on saifcore.tech"
+    "portfolioHint": "Case studies, services, and experience on saifcore.tech",
+    "allTopics": "All topics",
+    "empty": "Nothing in this topic yet.",
+    "showing": "{shown} of {total}",
+    "loadMore": "Load more",
+    "edition": "Edition"
   },
   "articles": {
     "readArticle": "Read article",
@@ -50,7 +63,14 @@
     "endCtaTitle": "Want to apply this on your platform?",
     "endCtaSubtitle": "Describe your tech landscape and constraints — I'll offer straightforward advice if there's a technical match.",
     "endCtaButton": "Get in touch",
-    "endCtaPortfolio": "View portfolio"
+    "endCtaPortfolio": "View portfolio",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "minutesShort": "{count}m",
+    "initials": "SD",
+    "onThisPage": "On this page",
+    "sections": "{current} / {count}",
+    "readProgress": "{minutes} min left · {progress}%",
+    "backToTop": "Back to top"
   },
   "unpublished": {
     "badge": "Coming soon",
@@ -67,6 +87,133 @@
     "portfolio": "Portfolio",
     "linkedin": "LinkedIn",
     "github": "GitHub",
-    "rss": "RSS Feed"
+    "rss": "RSS Feed",
+    "read": "Read",
+    "topics": "Topics",
+    "series": "Series",
+    "about": "About",
+    "author": "Author"
+  },
+  "topics": {
+    "metaTitle": "Topics",
+    "metaDescription": "Essays grouped by the pressure they answer: payments, reliability, architecture, agents, and templates.",
+    "indexTitle": "Topics",
+    "indexDek": "Five shelves. Each essay sits on one.",
+    "crumb": "Topics",
+    "articles": "{count, plural, one {# essay} other {# essays}}",
+    "oneSeries": "1 series",
+    "updated": "Updated {date}",
+    "seriesInTopic": "Series in this topic",
+    "seriesMeta": "{published} of {parts} published",
+    "readSeries": "Read the series",
+    "subscribeTitle": "The {topic} shelf, once a month",
+    "rss": "Topic RSS",
+    "sort": "Sort",
+    "newest": "Newest",
+    "oldest": "Oldest",
+    "reading": "Shortest read",
+    "empty": "No published essay on this shelf yet.",
+    "showing": "{shown} of {total} in {topic}",
+    "items": {
+      "payments": {
+        "title": "Payments",
+        "description": "States, retries, ledgers, and the moment a PSP and your books disagree."
+      },
+      "reliability": {
+        "title": "Reliability",
+        "description": "Timeouts, retries, and what the system does while the incident is still open."
+      },
+      "architecture": {
+        "title": "Architecture",
+        "description": "Boundaries, reviews, and decisions that survive the next rail."
+      },
+      "ai-agents": {
+        "title": "AI agents",
+        "description": "Where an agent may move money, and the trust layer in front of it."
+      },
+      "templates": {
+        "title": "Templates",
+        "description": "The outlines this blog writes from: incidents, ADRs, and briefs."
+      }
+    }
+  },
+  "seriesPage": {
+    "metaTitle": "Series",
+    "metaDescription": "Essays that share one question and ship in numbered parts.",
+    "indexTitle": "Series",
+    "indexDek": "One question, several parts. A draft part stays visible until it ships.",
+    "kicker": "{count} parts",
+    "partLabel": "Part {part}",
+    "draft": "In draft",
+    "items": {
+      "payment-states-that-lie": {
+        "title": "Payment states that lie",
+        "description": "SUCCESS, FAILED, and the gap between the ledger, the PSP, and the client."
+      }
+    }
+  },
+  "subscribe": {
+    "email": "Email",
+    "submit": "Subscribe",
+    "hint": "One essay a month. The edition follows the language you pick.",
+    "invalid": "That address will not deliver.",
+    "unavailable": "The list is not accepting addresses right now.",
+    "successTitle": "Saved",
+    "successBody": "{email} is on the list. Status: <settled>settled</settled>.",
+    "change": "Use a different address"
+  },
+  "search": {
+    "label": "Search essays",
+    "placeholder": "Search titles, tags, excerpts",
+    "articles": "Essays",
+    "recent": "Recent",
+    "tags": "Tags",
+    "tagCount": "{count, plural, one {# essay} other {# essays}}",
+    "empty": "No hit for “{query}”",
+    "hint": "Try a topic, or a word from a title.",
+    "navigate": "move",
+    "open": "open"
+  },
+  "notFound": {
+    "method": "GET",
+    "status": "404 Not Found",
+    "retry": "retry-after: never",
+    "title": "That URL is not an essay.",
+    "body": "The path does not match a published piece. Search, or start from the shelf below.",
+    "search": "Search",
+    "home": "All essays"
+  },
+  "about": {
+    "metaTitle": "About",
+    "metaDescription": "Saïfoulaye Diallo writes on payment states, ledgers, and backends that have to stay up.",
+    "kicker": "Author",
+    "title": "I write the decision, then the system that has to survive it.",
+    "body": "Saïfoulaye Diallo. Payment rails, ledgers, and the backends behind them — mostly where a timeout and a retry can move money twice.",
+    "portfolio": "Portfolio",
+    "linkedin": "LinkedIn",
+    "github": "GitHub",
+    "place": "Dakar · remote",
+    "focus": "Where the work sits",
+    "focusItems": {
+      "rails": {
+        "title": "Payment rails",
+        "body": "Callbacks, timeouts, and the states a PSP will not stand behind."
+      },
+      "ledgers": {
+        "title": "Ledgers",
+        "body": "Double entry when SUCCESS on your side is FAILED on theirs."
+      },
+      "backends": {
+        "title": "Backends",
+        "body": "The boundary that still answers while a dependency does not."
+      },
+      "agents": {
+        "title": "Agents",
+        "body": "What an agent may decide, and what must stay in code."
+      }
+    },
+    "selected": "Selected essays",
+    "contact": "A concrete system",
+    "contactBody": "Bring the rail, the failure, and the constraint. If there is a technical fit, you get a direct answer."
   }
 }

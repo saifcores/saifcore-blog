@@ -6,6 +6,7 @@ publishedAt: "2026-07-25"
 cover: "/images/articles/agentic-payments-trust-layer.png"
 tags: [agentic-ai, payments, fintech, architecture, auditability]
 relatedProjects: [pan-african-payment-sdk, double-entry-ledger]
+topic: ai-agents
 ---
 
 On July 24, 2026, Visa and Lianlian DigiTech [announced a B2B purchase completed by LoopXPay](https://www.prnewswire.com/apac/news-releases/visa-and-lianlian-advance-trusted-b2b-agentic-commerce-through-loopxpays-first-live-b2b-agentic-transaction-302833916.html): source, order, pay — in one workflow, under predefined spend controls.
@@ -56,14 +57,14 @@ Core contract:
 
 ## What the trust layer must own
 
-| Concern | Design rule |
-| --- | --- |
-| **Identity** | Agent ≠ principal. Short-lived credentials, immediate revocation. |
-| **Mandate** | Specific, limited, time-bound, non-transferable, versioned. |
-| **Policy** | Deterministic rules with reason codes — independent of the LLM. |
-| **Autonomy** | Auto / review / block by risk — humans approve exceptions, not every payment. |
+| Concern         | Design rule                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| **Identity**    | Agent ≠ principal. Short-lived credentials, immediate revocation.                             |
+| **Mandate**     | Specific, limited, time-bound, non-transferable, versioned.                                   |
+| **Policy**      | Deterministic rules with reason codes — independent of the LLM.                               |
+| **Autonomy**    | Auto / review / block by risk — humans approve exceptions, not every payment.                 |
 | **Idempotency** | Ten retries = one economic intent. Ambiguous PSP responses → status check, never a new debit. |
-| **Audit** | Decision lineage: principal → agent → mandate → policy → payment → ledger. |
+| **Audit**       | Decision lineage: principal → agent → mandate → policy → payment → ledger.                    |
 
 Handing an agent the CFO's bank credentials is not delegation. It deletes the boundary you will need in the dispute, the audit, and the incident review.
 

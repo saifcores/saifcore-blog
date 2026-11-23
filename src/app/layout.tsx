@@ -3,6 +3,7 @@
 import "@/app/globals.css";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getLocale } from "next-intl/server";
+import Script from "next/script";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +33,9 @@ export default async function RootLayout({
         className="min-h-full bg-bg-base text-text-primary"
         suppressHydrationWarning
       >
+        <Script id="theme-boot" strategy="beforeInteractive">
+          {`(function(){try{var p=localStorage.getItem("theme");if(p!=="light"&&p!=="dark"&&p!=="system")p="system";var r=p;if(p==="system")r=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=r;document.documentElement.dataset.themePreference=p;}catch(e){}})();`}
+        </Script>
         {children}
       </body>
     </html>

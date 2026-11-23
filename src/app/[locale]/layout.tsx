@@ -8,12 +8,21 @@ import {
 } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Analytics } from "@vercel/analytics/react";
-import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
+import { CommandPalette } from "@/components/command-palette";
+import { SearchProvider } from "@/components/search-provider";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { routing } from "@/i18n/routing";
+import { toSearchEntry } from "@/lib/format";
+import { getPublishedPosts } from "@/lib/posts";
 import { DEFAULT_OG_IMAGE } from "@/seo";
-import { getSiteUrl } from "@/site";
+import {
+  getGithubUrl,
+  getLinkedinUrl,
+  getPortfolioUrl,
+  getSiteUrl,
+} from "@/site";
 
 const siteUrl = getSiteUrl();
 
@@ -90,27 +99,52 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const messages = await getMessages();
   const tCommon = await getTranslations("common");
+  const tNav = await getTranslations("nav");
+  const loc = locale === "fr" ? "fr" : "en";
+  const posts = await getPublishedPosts(loc);
+  const portfolioUrl = getPortfolioUrl();
 
   return (
     <>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `(function(){try{var p=localStorage.getItem("theme");if(p!=="light"&&p!=="dark"&&p!=="system")p="system";var r=p;if(p==="system")r=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=r;document.documentElement.dataset.themePreference=p;}catch(e){}})();`,
-        }}
-      />
       <NextIntlClientProvider messages={messages}>
         <ThemeProvider>
-          <a
-            href="#main-content"
-            className="fixed left-4 top-4 z-100 -translate-y-16 rounded-lg bg-[var(--accent-blue)] px-4 py-2 text-sm font-semibold text-white opacity-0 transition focus:translate-y-0 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
-          >
-            {tCommon("skipToContent")}
-          </a>
-          <div className="flex min-h-full flex-col">
-            <Navbar />
-            {children}
-            <Footer />
-          </div>
+          <SearchProvider entries={posts.map(toSearchEntry)}>
+            <a
+              href="#main-content"
+              className="fixed left-4 top-4 z-100 -translate-y-16 rounded-lg bg-[var(--accent-blue)] px-4 py-2 text-sm font-semibold text-white opacity-0 transition focus:translate-y-0 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+            >
+              {tCommon("skipToContent")}
+            </a>
+            <div className="flex min-h-full flex-col">
+              <SiteHeader
+                portfolioUrl={portfolioUrl}
+                labels={{
+                  articles: tNav("articles"),
+                  topics: tNav("topics"),
+                  series: tNav("series"),
+                  about: tNav("about"),
+                  portfolio: tNav("portfolio"),
+                  search: tNav("search"),
+                  menu: tNav("menu"),
+                  close: tNav("close"),
+                  primary: tNav("primary"),
+                  language: tNav("language"),
+                  localeEn: tNav("localeEn"),
+                  localeFr: tNav("localeFr"),
+                  localeShortEn: tNav("localeShortEn"),
+                  localeShortFr: tNav("localeShortFr"),
+                }}
+              />
+              {children}
+              <SiteFooter
+                year={new Date().getFullYear()}
+                portfolioUrl={portfolioUrl}
+                linkedinUrl={getLinkedinUrl()}
+                githubUrl={getGithubUrl()}
+              />
+            </div>
+            <CommandPalette />
+          </SearchProvider>
         </ThemeProvider>
       </NextIntlClientProvider>
       <Analytics />

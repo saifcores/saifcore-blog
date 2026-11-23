@@ -1,0 +1,138 @@
+---
+title: Votre paiement a réussi. Le PSP dit qu'il a échoué. Qui a raison ?
+excerpt: >-
+  Ledger SUCCESS. PSP FAILED. Le client dit qu'il a été débité. La source de
+  vérité n'est pas un système — c'est un invariant métier.
+kind: writing
+publishedAt: "2026-09-07"
+tags:
+  - paiements
+  - rapprochement
+  - ledger
+  - architecture
+  - fintech
+relatedProjects:
+  - pan-african-payment-sdk
+  - double-entry-ledger
+draft: true
+cover: /images/articles/who-is-right-ledger-or-psp.svg
+topic: payments
+series: payment-states-that-lie
+seriesPart: 4
+---
+
+Dans un système de paiement, quelle est la source de vérité ? Votre ledger ? Le PSP ? Ou les deux ?
+
+Vendredi, votre système a enregistré `PAY-77219` en `SUCCESS`. Lundi, le PSP dit `FAILED`. Le client dit que son compte a été débité.
+
+**Quel système croyez-vous ?**
+
+Suite de [arrêtez de shipper `isPaid: true`](/fr/articles/stop-shipping-is-paid-true) et [du callback qui a dit `SUCCESS`](/fr/articles/when-success-is-not-settled). Ces textes corrigent le vocabulaire. Celui-ci traite ce qui reste quand trois systèmes divergent après que les mots sont justes.
+
+## Situation
+
+Lundi 09:40. Paiement `PAY-77219` : **42 500 XOF**, Orange Money. La finance ouvre le fichier du week-end. Le support a déjà clos le ticket — l'app affichait payé.
+
+| Qui                   | Ce qu'il voit                           |
+| --------------------- | --------------------------------------- |
+| **Ledger**            | Posté `SUCCESS` vendredi 16:51          |
+| **API de statut PSP** | `FAILED` ce matin                       |
+| **Client**            | WhatsApp : le portefeuille a été débité |
+
+Trois signaux. Trois propriétaires. Pas de panne. Le support veut un seul système à croire. Le produit veut que le ticket reste vert.
+
+## Architecture naïve
+
+Choisir un gagnant. Laisser le job de rapprochement écraser les autres.
+
+**Le PSP a toujours raison.** Le worker patche le ledger en `FAILED`. L'écriture de vendredi disparaît. Le débit client n'a plus de ligne. L'audit demande pourquoi 42 500 XOF se sont évaporés entre vendredi et lundi. Personne ne peut rejouer le fait d'origine.
+
+**Le ledger a toujours raison.** Le worker ignore le PSP. Le débit reste inexpliqué. Personne ne rembourse. Le fichier de settlement ne matche jamais. La finance le trouve dans un tableur, pas dans un dossier.
+
+Dans les deux cas, le rapprochement devient un **troisième rédacteur de l'histoire financière**. [L'ADR du ledger](/fr/articles/adr-double-entry-ledger-payments) dit que le journal est source de vérité pour **ce que vous avez posté**. Il ne dit pas qu'il l'est pour **ce que le rail a fait**.
+
+## Options
+
+- **A** — Le PSP / acquéreur est la seule source de vérité. Le rapprochement patche le ledger depuis le provider.
+- **B** — Le ledger est la seule source de vérité. Le PSP est un tuyau. Les écarts sont du bruit.
+- **C** — Séparer les vérités. Le ledger possède les **faits financiers internes**. Le PSP possède la **preuve d'exécution externe**. Le rapprochement **compare et classifie**. Il applique des règles de résolution explicites. Il n'écrase jamais en silence.
+
+## Trade-offs
+
+|       | Coût  | Complexité | Cohérence                                   | Disponibilité                                                                     |
+| ----- | ----- | ---------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
+| **A** | Bas   | Basse      | Les livres suivent la dernière lecture PSP  | Verts rapides — jusqu'à ce que la finance demande pourquoi une écriture a disparu |
+| **B** | Bas   | Basse      | Les livres ne bougent pas                   | Le débit client reste inexpliqué ; les remboursements ne partent jamais           |
+| **C** | Moyen | Moyenne    | Chaque couche garde le fait qu'elle possède | Les timeouts restent pending ; l'argent reste explicable                          |
+
+## Décision
+
+**C.** Le rapprochement détecte que les systèmes divergent. Il ne décide pas ce qui s'est passé.
+
+```mermaid
+flowchart TB
+  Api[Payment API] --> Svc[Payment Service]
+  Svc --> Ledger[Ledger Internal]
+  Svc --> Psp[PSP External]
+  Ledger --> Worker[Reconciliation Worker]
+  Psp --> Worker
+  Worker --> Auto[Auto Resolution]
+  Worker --> Manual[Manual Review]
+```
+
+Le worker ne « met pas à jour le statut ». Il enchaîne **Fetch → Compare → Classify → Resolve → Audit**.
+
+L'écriture de vendredi contre le statut de lundi :
+
+| Ledger interne | PSP      | Classification            | Résolution                         |
+| -------------- | -------- | ------------------------- | ---------------------------------- |
+| `SUCCESS`      | `FAILED` | `PAYMENT_STATUS_MISMATCH` | Ne pas écraser. Ouvrir un dossier. |
+
+Qui possède quoi :
+
+| Couche           | Possède                     | Ne doit pas posséder                     |
+| ---------------- | --------------------------- | ---------------------------------------- |
+| État du paiement | Intention / cycle de vie    | Francs postés                            |
+| Ledger           | Vérité financière interne   | Copie UX, statut PSP                     |
+| PSP              | Preuve d'exécution externe  | Vos livres                               |
+| Rapprochement    | Écarts, orphelins, dossiers | Inventer ou réécrire l'argent en silence |
+
+Qui déclenche un remboursement ? Une **règle de résolution**, pas un WhatsApp et pas un overwrite de statut. Un remboursement est un nouvel événement financier — append-only, clé, auditable — la même discipline que [la tempête de retries](/fr/articles/retry-storm-double-payout).
+
+Comment rapprocher :
+
+| Signal                     | Rôle                                  |
+| -------------------------- | ------------------------------------- |
+| ID de transaction provider | Match primaire                        |
+| Référence marchand         | Match secondaire                      |
+| Montant + devise           | Garde — jamais l'identité             |
+| Horodatage                 | Fenêtre seulement — jamais l'identité |
+
+<Callout variant="warning">
+  Ne laissez jamais le rapprochement réécrire l'histoire financière en silence.
+  Chaque correction est append-only, idempotente et traçable.
+</Callout>
+
+## Scénario de panne
+
+Lundi 09:40, le worker ne patche pas `PAY-77219`. Il ouvre `PAYMENT_STATUS_MISMATCH`. Le support a encore un ticket vert. La finance a encore une ligne qui ne matche pas. L'ingénierie a un dossier, pas un vendredi réécrit.
+
+| Pression                         | Ce que fait le système                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| PSP `timeout`                    | L'intention reste pending ; poll / contrôle de statut ; pas de second débit ; pas de `SUCCESS` ledger |
+| PSP `SUCCESS`, interne `PENDING` | Fetch → confirmer → poster une fois (idempotent)                                                      |
+| Débit client, pas de confirm PSP | Dossier, pas une conjecture ; ne pas rembourser depuis un WhatsApp                                    |
+| Txn PSP, pas de ligne ledger     | Dossier orphelin ; reconstruire depuis les preuves, puis append                                       |
+| Auto-résolution impossible       | File de revue manuelle ; le job est un no-op au rerun                                                 |
+
+Relancer le worker. Mêmes entrées. Même ID de dossier. Pas de seconde écriture. Pas de second remboursement. L'idempotence ici est la même règle qu'une clé de payout : le fait économique n'arrive qu'une fois.
+
+## Leçon d'architecture
+
+La source de vérité n'est pas toujours un système. Parfois, c'est un **invariant métier** :
+
+> Tout débit client réussi doit finir par avoir une écriture financière correspondante dans notre ledger.
+
+Le ledger est la représentation de votre vérité financière interne. Le PSP est la preuve de l'événement externe. Le rapprochement est la façon de voir qu'ils ont divergé — et d'appliquer une règle qu'un humain peut défendre.
+
+> **La source de vérité n'est pas toujours un système. Parfois, c'est un invariant métier.**
