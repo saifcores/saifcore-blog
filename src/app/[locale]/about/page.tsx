@@ -1,10 +1,16 @@
 import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
-import { ArticleRow } from "@/components/article-row";
+import Image from "next/image";
+import { ArticleCard } from "@/components/article-card";
 import { getPublishedPosts } from "@/lib/posts";
 import { buildPageMetadata } from "@/seo";
-import { getCalendlyUrl, getGithubUrl, getLinkedinUrl, getPortfolioUrl } from "@/site";
+import {
+  getCalendlyUrl,
+  getGithubUrl,
+  getLinkedinUrl,
+  getPortfolioUrl,
+} from "@/site";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -43,40 +49,70 @@ export default async function AboutPage({ params }: Props) {
   const topics = await getTranslations("topics.items");
   const loc = locale === "fr" ? "fr" : "en";
   const posts = await getPublishedPosts(loc);
-  const selected = SELECTED.map((slug) => posts.find((post) => post.slug === slug)).filter(
-    (post): post is NonNullable<typeof post> => Boolean(post),
-  );
+  const selected = SELECTED.map((slug) =>
+    posts.find((post) => post.slug === slug),
+  ).filter((post): post is NonNullable<typeof post> => Boolean(post));
   const portfolioUrl = getPortfolioUrl();
   const workUrl = getCalendlyUrl() ?? portfolioUrl;
 
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-14 sm:py-20">
+      <div className="page-container py-16 sm:py-24">
         <p className="font-mono text-[11px] tracking-[0.16em] text-[var(--ink3)] uppercase">
           {t("kicker")}
         </p>
-        <h1 className="article-title mt-4 max-w-3xl text-[var(--ink)]">{t("title")}</h1>
+        <h1 className="article-title mt-4 max-w-3xl text-[var(--ink)]">
+          {t("title")}
+        </h1>
         <p className="dek mt-5 max-w-2xl text-[var(--ink2)]">{t("body")}</p>
         <div className="mt-6 flex flex-wrap gap-4 text-sm font-medium">
-          <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--acc)]">
+          <a
+            href={portfolioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--acc)]"
+          >
             {t("portfolio")} ↗
           </a>
-          <a href={getLinkedinUrl()} target="_blank" rel="noopener noreferrer" className="text-[var(--acc)]">
+          <a
+            href={getLinkedinUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--acc)]"
+          >
             {t("linkedin")} ↗
           </a>
-          <a href={getGithubUrl()} target="_blank" rel="noopener noreferrer" className="text-[var(--acc)]">
+          <a
+            href={getGithubUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--acc)]"
+          >
             {t("github")} ↗
           </a>
         </div>
 
         <div className="mt-10 flex items-center gap-4">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-[var(--subtle)] font-mono text-sm">
-            {articles("initials")}
-          </span>
-          <p className="font-mono text-[11px] text-[var(--ink3)]">{t("place")}</p>
+          <Image
+            src="/profile.png"
+            alt=""
+            width={64}
+            height={64}
+            className="h-16 w-16 rounded-full object-cover ring-1 ring-[var(--line)]"
+          />
+          <div>
+            <p className="text-sm font-semibold text-[var(--ink)]">
+              {articles("author")}
+            </p>
+            <p className="font-mono text-[11px] text-[var(--ink3)]">
+              {t("place")}
+            </p>
+          </div>
         </div>
 
-        <h2 className="mt-14 font-display text-3xl text-[var(--ink)]">{t("focus")}</h2>
+        <h2 className="mt-14 font-display text-3xl text-[var(--ink)]">
+          {t("focus")}
+        </h2>
         <ol className="mt-6 grid gap-6 sm:grid-cols-2">
           {FOCUS.map((key, index) => (
             <li key={key} className="border-t border-[var(--line)] pt-4">
@@ -95,16 +131,24 @@ export default async function AboutPage({ params }: Props) {
 
         {selected.length > 0 && (
           <section className="mt-14">
-            <h2 className="font-display text-3xl text-[var(--ink)]">{t("selected")}</h2>
-            <div className="mt-4 max-w-2xl">
+            <h2 className="font-display text-3xl text-[var(--ink)]">
+              {t("selected")}
+            </h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {selected.map((post) => (
-                <ArticleRow
+                <ArticleCard
                   key={post.slug}
                   post={post}
                   locale={loc}
+                  heading="h3"
                   kindLabel={articles(`kinds.${post.kind}`)}
-                  topicLabel={post.topic ? topics(`${post.topic}.title`) : undefined}
-                  minutesLabel={articles("minutes", { count: post.readingMinutes })}
+                  topicLabel={
+                    post.topic ? topics(`${post.topic}.title`) : undefined
+                  }
+                  minutesLabel={articles("minutes", {
+                    count: post.readingMinutes,
+                  })}
+                  readMoreLabel={articles("readMore")}
                 />
               ))}
             </div>
@@ -112,7 +156,9 @@ export default async function AboutPage({ params }: Props) {
         )}
 
         <section className="mt-14 max-w-xl border-t border-[var(--line)] pt-8">
-          <h2 className="font-display text-3xl text-[var(--ink)]">{t("contact")}</h2>
+          <h2 className="font-display text-3xl text-[var(--ink)]">
+            {t("contact")}
+          </h2>
           <p className="mt-3 text-[var(--ink2)]">{t("contactBody")}</p>
           <a href={workUrl} className="btn-accent mt-5 px-4 py-2.5 text-sm">
             {articles("endCtaButton")}

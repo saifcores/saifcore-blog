@@ -8,10 +8,12 @@ export function ArticleToc({
   headings,
   readingMinutes,
   placement = "both",
+  railClassName = "",
 }: {
   headings: Heading[];
   readingMinutes: number;
   placement?: "inline" | "rail" | "both";
+  railClassName?: string;
 }) {
   const t = useTranslations("articles");
   const [active, setActive] = useState(headings[0]?.id ?? "");
@@ -81,7 +83,7 @@ export function ArticleToc({
   );
 
   return (
-    <>
+    <div className="contents">
       {placement !== "rail" && (
         <div className={placement === "both" ? "lg:hidden" : undefined}>
           <button
@@ -100,9 +102,7 @@ export function ArticleToc({
       )}
 
       {placement !== "inline" && (
-        <aside
-          className="sticky top-24 hidden lg:block"
-        >
+        <aside className={`sticky top-24 hidden lg:block ${railClassName}`}>
           <p className="font-mono text-[10px] tracking-[0.16em] text-[var(--ink3)] uppercase">
             {t("onThisPage")}
           </p>
@@ -118,6 +118,6 @@ export function ArticleToc({
           </a>
         </aside>
       )}
-    </>
+    </div>
   );
 }

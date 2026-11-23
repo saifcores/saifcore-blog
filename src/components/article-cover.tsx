@@ -7,6 +7,8 @@ type Props = {
   title: string;
   priority?: boolean;
   className?: string;
+  hideLabel?: boolean;
+  flush?: boolean;
 };
 
 export function ArticleCover({
@@ -15,13 +17,16 @@ export function ArticleCover({
   title,
   priority = false,
   className = "",
+  hideLabel = false,
+  flush = false,
 }: Props) {
   const { dark, light } = getArticleCoverVariants(slug, cover);
   const sizes = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 640px";
+  const frame = flush ? "" : "rounded-2xl border border-[var(--border-subtle)]";
 
   return (
     <div
-      className={`relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-code)] ${className}`}
+      className={`relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg-code)] ${frame} ${className}`}
     >
       <Image
         src={dark}
@@ -43,7 +48,7 @@ export function ArticleCover({
           className="cover-variant-light object-cover"
         />
       )}
-      <span className="sr-only">{title}</span>
+      {hideLabel ? null : <span className="sr-only">{title}</span>}
     </div>
   );
 }

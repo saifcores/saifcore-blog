@@ -119,7 +119,7 @@ export default async function LocaleLayout({
               <SiteHeader
                 portfolioUrl={portfolioUrl}
                 labels={{
-                  articles: tNav("articles"),
+                  home: tNav("home"),
                   topics: tNav("topics"),
                   series: tNav("series"),
                   about: tNav("about"),
@@ -133,6 +133,8 @@ export default async function LocaleLayout({
                   localeFr: tNav("localeFr"),
                   localeShortEn: tNav("localeShortEn"),
                   localeShortFr: tNav("localeShortFr"),
+                  tagline: tNav("tagline"),
+                  subscribe: tNav("subscribe"),
                 }}
               />
               {children}

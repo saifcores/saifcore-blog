@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArticleRow } from "@/components/article-row";
+import { ArticleCard } from "@/components/article-card";
 import { TOPIC_IDS } from "@/lib/journal";
 import type { PostMeta, TopicId } from "@/lib/types";
 
@@ -17,7 +17,8 @@ export function WritingList({ posts }: { posts: PostMeta[] }) {
   const [shown, setShown] = useState(PAGE);
 
   const filtered = useMemo(
-    () => (topic === "all" ? posts : posts.filter((post) => post.topic === topic)),
+    () =>
+      topic === "all" ? posts : posts.filter((post) => post.topic === topic),
     [posts, topic],
   );
   const visible = filtered.slice(0, shown);
@@ -55,15 +56,20 @@ export function WritingList({ posts }: { posts: PostMeta[] }) {
       {visible.length === 0 ? (
         <p className="mt-8 text-sm text-[var(--ink3)]">{t("empty")}</p>
       ) : (
-        <div className="mt-4">
-          {visible.map((post) => (
-            <ArticleRow
+        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+          {visible.map((post, index) => (
+            <ArticleCard
               key={post.slug}
               post={post}
               locale={locale}
+              heading="h3"
+              priority={index === 0}
               kindLabel={articles(`kinds.${post.kind}`)}
-              topicLabel={post.topic ? topics(`${post.topic}.title`) : undefined}
+              topicLabel={
+                post.topic ? topics(`${post.topic}.title`) : undefined
+              }
               minutesLabel={articles("minutes", { count: post.readingMinutes })}
+              readMoreLabel={articles("readMore")}
             />
           ))}
         </div>

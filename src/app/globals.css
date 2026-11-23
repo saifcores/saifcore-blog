@@ -183,18 +183,6 @@ body {
   color: var(--accent-text);
 }
 
-.bg-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
-[data-theme="light"] .bg-grid {
-  background-image:
-    linear-gradient(rgba(37, 99, 235, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(37, 99, 235, 0.04) 1px, transparent 1px);
-}
 
 /* Cover artwork ships one file per theme. Dark is the default so crawlers and
    no-JS clients get the canonical asset. The dark rules come last so that a
@@ -222,12 +210,17 @@ body {
 .prose-article {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.35rem;
+  max-width: 68ch;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.75;
 }
 
 @media (min-width: 640px) {
   .prose-article {
-    gap: 2rem;
+    gap: 1.5rem;
+    font-size: 1.125rem;
   }
 }
 
@@ -414,6 +407,15 @@ body {
   border-radius: 0.75rem;
   border: 1px solid var(--line2);
   color: var(--ink);
+  background: transparent;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.btn-line:hover {
+  border-color: var(--ink3);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .chip {

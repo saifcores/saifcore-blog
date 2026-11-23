@@ -1,6 +1,7 @@
 import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { ArticleCover } from "@/components/article-cover";
 import { Link } from "@/i18n/navigation";
 import { SERIES_CATALOG, seriesPosts } from "@/lib/journal";
 import { getPublishedPosts } from "@/lib/posts";
@@ -36,30 +37,44 @@ export default async function SeriesIndexPage({ params }: Props) {
 
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-14 sm:py-20">
+      <div className="page-container py-16 sm:py-24">
         <h1 className="article-title text-[var(--ink)]">{t("indexTitle")}</h1>
         <p className="dek mt-4 max-w-2xl text-[var(--ink2)]">{t("indexDek")}</p>
-        <ul className="mt-10 space-y-4">
+        <ul className="mt-10 grid gap-6">
           {SERIES_CATALOG.map((series) => {
             const parts = seriesPosts(posts, series.slug);
+            const latest = parts[parts.length - 1];
             return (
               <li key={series.slug}>
                 <Link
                   href={`/series/${series.slug}`}
-                  className="block rounded-2xl border border-[var(--line)] p-6 hover:shadow-[var(--shadow)]"
+                  className="grid overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition hover:border-[var(--line2)] lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.15fr)]"
                 >
-                  <p className="font-mono text-[11px] text-[var(--ink3)]">
-                    {t("kicker", { count: series.draftPart })}
-                  </p>
-                  <h2 className="mt-2 font-display text-3xl text-[var(--ink)]">
-                    {t(`items.${series.slug}.title`)}
-                  </h2>
-                  <p className="mt-3 max-w-2xl text-[var(--ink2)]">
-                    {t(`items.${series.slug}.description`)}
-                  </p>
-                  <p className="mt-4 font-mono text-[11px] text-[var(--acc)]">
-                    {parts.length} / {series.draftPart}
-                  </p>
+                  {latest ? (
+                    <ArticleCover
+                      slug={latest.slug}
+                      cover={latest.cover}
+                      title={latest.title}
+                      hideLabel
+                      flush
+                    />
+                  ) : (
+                    <div className="min-h-40 bg-[var(--bg-code)]" />
+                  )}
+                  <div className="flex flex-col justify-center p-6 sm:p-8">
+                    <p className="font-mono text-[11px] text-[var(--ink3)]">
+                      {t("kicker", { count: series.draftPart })}
+                    </p>
+                    <h2 className="mt-2 font-display text-3xl text-[var(--ink)]">
+                      {t(`items.${series.slug}.title`)}
+                    </h2>
+                    <p className="mt-3 max-w-2xl text-[var(--ink2)]">
+                      {t(`items.${series.slug}.description`)}
+                    </p>
+                    <p className="mt-4 font-mono text-[11px] text-[var(--acc)]">
+                      {parts.length} / {series.draftPart}
+                    </p>
+                  </div>
                 </Link>
               </li>
             );

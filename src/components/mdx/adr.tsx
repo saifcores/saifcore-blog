@@ -29,7 +29,7 @@ export function Adr({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {contextLabel}
           </h3>
-          <p className="mt-2 text-[var(--text-secondary)] leading-relaxed">
+          <p className="mt-2 text-[var(--ink)] leading-relaxed">
             {context}
           </p>
         </div>
@@ -37,7 +37,7 @@ export function Adr({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {decisionLabel}
           </h3>
-          <p className="mt-2 text-[var(--text-secondary)] leading-relaxed">
+          <p className="mt-2 text-[var(--ink)] leading-relaxed">
             {decision}
           </p>
         </div>
@@ -45,7 +45,7 @@ export function Adr({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {consequencesLabel}
           </h3>
-          <p className="mt-2 text-[var(--text-secondary)] leading-relaxed">
+          <p className="mt-2 text-[var(--ink)] leading-relaxed">
             {consequences}
           </p>
         </div>

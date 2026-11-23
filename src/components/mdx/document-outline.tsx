@@ -9,7 +9,7 @@ export function DocumentOutline({ title, items = [] }: DocumentOutlineProps) {
       <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
         {title}
       </h3>
-      <ol className="mt-4 list-decimal space-y-2 pl-5 text-[var(--text-secondary)] marker:text-[var(--accent-blue)]">
+      <ol className="mt-4 list-decimal space-y-2 pl-5 text-[var(--ink)] marker:text-[var(--accent-blue)]">
         {items.map((line) => (
           <li key={line} className="leading-relaxed">
             {line}

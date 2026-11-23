@@ -56,7 +56,7 @@ export default async function TopicPage({ params }: Props) {
 
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-14 sm:py-20">
+      <div className="page-container py-16 sm:py-24">
         <p className="text-sm text-[var(--ink3)]">
           <Link href="/topics" className="hover:text-[var(--ink)]">
             {t("crumb")}

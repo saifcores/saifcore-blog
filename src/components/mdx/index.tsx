@@ -19,28 +19,28 @@ export const mdxComponents: MDXComponents = {
   Mermaid,
   h2: (props) => (
     <h2
-      className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl"
+      className="mt-10 scroll-mt-28 text-2xl font-semibold tracking-tight text-[var(--ink)] first:mt-0 sm:text-[1.75rem]"
       {...props}
     />
   ),
   h3: (props) => (
     <h3
-      className="text-lg font-semibold text-[var(--text-primary)]"
+      className="mt-6 scroll-mt-28 text-lg font-semibold tracking-tight text-[var(--ink)] first:mt-0"
       {...props}
     />
   ),
   p: (props) => (
-    <p className="text-[var(--text-secondary)] leading-relaxed" {...props} />
+    <p className="leading-[1.75] text-[var(--ink)]" {...props} />
   ),
   ul: (props) => (
     <ul
-      className="list-disc space-y-2 pl-5 text-[var(--text-secondary)] marker:text-[var(--accent-blue)]"
+      className="list-disc space-y-2 pl-5 text-[var(--ink)] marker:text-[var(--accent-blue)]"
       {...props}
     />
   ),
   ol: (props) => (
     <ol
-      className="list-decimal space-y-2 pl-5 text-[var(--text-secondary)] marker:text-[var(--accent-blue)]"
+      className="list-decimal space-y-2 pl-5 text-[var(--ink)] marker:text-[var(--accent-blue)]"
       {...props}
     />
   ),
@@ -69,7 +69,7 @@ export const mdxComponents: MDXComponents = {
   ),
   td: (props) => (
     <td
-      className="border-b border-[var(--border-subtle)] py-2.5 pr-4 align-top text-[var(--text-secondary)]"
+      className="border-b border-[var(--border-subtle)] py-2.5 pr-4 align-top text-[var(--ink)]"
       {...props}
     />
   ),

@@ -2,7 +2,7 @@ import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArticleRow } from "@/components/article-row";
+import { ArticleCard } from "@/components/article-card";
 import { SubscribeForm } from "@/components/subscribe-form";
 import { Link } from "@/i18n/navigation";
 import { seriesDefinition, seriesPosts } from "@/lib/journal";
@@ -40,7 +40,6 @@ export default async function SeriesPage({ params }: Props) {
 
   const t = await getTranslations("seriesPage");
   const articles = await getTranslations("articles");
-  const topics = await getTranslations("topics.items");
   const loc = locale === "fr" ? "fr" : "en";
   const posts = await getPublishedPosts(loc);
   const parts = seriesPosts(posts, slug);
@@ -50,7 +49,7 @@ export default async function SeriesPage({ params }: Props) {
 
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-14 sm:py-20">
+      <div className="page-container py-16 sm:py-24">
         <p className="text-sm text-[var(--ink3)]">
           <Link href="/series" className="hover:text-[var(--ink)]">
             {t("indexTitle")}
@@ -65,36 +64,27 @@ export default async function SeriesPage({ params }: Props) {
         <p className="dek mt-4 max-w-2xl text-[var(--ink2)]">
           {t(`items.${slug}.description`)}
         </p>
-        <ol className="mt-10 max-w-2xl">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2">
           {parts.map((post) => (
-            <li key={post.slug} className="flex gap-4">
-              <span className="pt-4 font-mono text-xs text-[var(--ink3)]">
-                {t("partLabel", { part: post.seriesPart ?? 0 })}
-              </span>
-              <div className="min-w-0 flex-1">
-                <ArticleRow
-                  post={post}
-                  locale={loc}
-                  kindLabel={articles(`kinds.${post.kind}`)}
-                  topicLabel={
-                    post.topic ? topics(`${post.topic}.title`) : undefined
-                  }
-                  minutesLabel={articles("minutes", {
-                    count: post.readingMinutes,
-                  })}
-                />
-              </div>
-            </li>
+            <ArticleCard
+              key={post.slug}
+              post={post}
+              locale={loc}
+              kindLabel={t("partLabel", { part: post.seriesPart ?? 0 })}
+              topicLabel={articles(`kinds.${post.kind}`)}
+              minutesLabel={articles("minutes", { count: post.readingMinutes })}
+              readMoreLabel={articles("readMore")}
+            />
           ))}
-          {!draftAlreadyPublished && (
-            <li className="flex gap-4 border-b border-[var(--line)] py-4 text-sm text-[var(--ink3)]">
-              <span className="font-mono text-xs">
-                {t("partLabel", { part: series.draftPart })}
-              </span>
-              <span>{t("draft")}</span>
-            </li>
-          )}
-        </ol>
+        </div>
+        {!draftAlreadyPublished && (
+          <p className="mt-8 max-w-xl text-sm text-[var(--ink3)]">
+            <span className="font-mono text-[11px] tracking-[0.14em] uppercase">
+              {t("partLabel", { part: series.draftPart })}
+            </span>
+            <span className="mt-2 block">{t("draft")}</span>
+          </p>
+        )}
         <div className="mt-10 max-w-md">
           <SubscribeForm id="series-email" showHint />
         </div>

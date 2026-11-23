@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { ArticleRow } from "@/components/article-row";
+import { ArticleCard } from "@/components/article-card";
 import { TOPIC_IDS } from "@/lib/journal";
 import type { PostMeta, TopicId } from "@/lib/types";
 
@@ -84,15 +84,16 @@ export function TopicBrowser({
       {visible.length === 0 ? (
         <p className="mt-8 text-sm text-[var(--ink3)]">{t("empty")}</p>
       ) : (
-        <div className="mt-4">
+        <div className="mt-8 grid gap-6 sm:grid-cols-2">
           {visible.map((post) => (
-            <ArticleRow
+            <ArticleCard
               key={post.slug}
               post={post}
               locale={locale}
               kindLabel={articles(`kinds.${post.kind}`)}
               topicLabel={topicTitle}
               minutesLabel={articles("minutes", { count: post.readingMinutes })}
+              readMoreLabel={articles("readMore")}
             />
           ))}
         </div>

@@ -2,9 +2,9 @@ import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { ArticleCard } from "@/components/article-card";
+import { featuredPost } from "@/lib/journal";
 import { getPublishedPosts } from "@/lib/posts";
 import { buildPageMetadata } from "@/seo";
-import { getPortfolioUrl } from "@/site";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -31,9 +31,11 @@ export default async function HomePage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   const t = await getTranslations("home");
+  const articles = await getTranslations("articles");
+  const topics = await getTranslations("topics.items");
   const loc = locale === "fr" ? "fr" : "en";
   const posts = await getPublishedPosts(loc);
-  const portfolioUrl = getPortfolioUrl();
+  const lead = featuredPost(posts);
 
   return (
     <main
@@ -41,44 +43,33 @@ export default async function HomePage({ params }: Props) {
       className="flex-1 outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
       tabIndex={-1}
     >
-      <section className="relative border-b border-[var(--border-subtle)] bg-grid">
-        <div className="page-container section-y">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)]">
-            SAIFCORE
-          </p>
-          <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-            {t("title")}
-          </h1>
-          <p className="mt-5 max-w-2xl text-base text-[var(--text-secondary)] sm:text-lg">
-            {t("subtitle")}
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href={portfolioUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-outline inline-flex rounded-xl px-4 py-2.5 text-sm font-semibold"
-            >
-              {t("portfolioCta")} ↗
-            </a>
-            <p className="text-sm text-[var(--text-muted)]">
-              {t("portfolioHint")}
-            </p>
+      <h1 className="sr-only">{t("title")}</h1>
+      <section className="page-container py-8 sm:py-10">
+        {posts.length === 0 ? (
+          <p className="text-sm text-[var(--ink3)]">{t("empty")}</p>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {posts.map((post, index) => (
+              <ArticleCard
+                key={post.slug}
+                post={post}
+                locale={loc}
+                heading="h2"
+                priority={index < 4}
+                featured={post.slug === lead?.slug}
+                kindLabel={articles(`kinds.${post.kind}`)}
+                topicLabel={
+                  post.topic ? topics(`${post.topic}.title`) : undefined
+                }
+                minutesLabel={articles("minutes", {
+                  count: post.readingMinutes,
+                })}
+                readMoreLabel={articles("readMore")}
+                authorLabel={articles("author")}
+              />
+            ))}
           </div>
-        </div>
-      </section>
-
-      <section className="page-container py-16 sm:py-20">
-        <div className="post-card-grid grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((post, index) => (
-            <ArticleCard
-              key={post.slug}
-              post={post}
-              locale={loc}
-              priority={index < 3}
-            />
-          ))}
-        </div>
+        )}
       </section>
     </main>
   );

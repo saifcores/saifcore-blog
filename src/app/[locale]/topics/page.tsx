@@ -1,6 +1,7 @@
 import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { ArticleCover } from "@/components/article-cover";
 import { Link } from "@/i18n/navigation";
 import { countByTopic, TOPIC_IDS } from "@/lib/journal";
 import { getPublishedPosts } from "@/lib/posts";
@@ -37,28 +38,44 @@ export default async function TopicsPage({ params }: Props) {
 
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-14 sm:py-20">
+      <div className="page-container py-16 sm:py-24">
         <h1 className="article-title text-[var(--ink)]">{t("indexTitle")}</h1>
         <p className="dek mt-4 max-w-2xl text-[var(--ink2)]">{t("indexDek")}</p>
-        <ul className="mt-10 divide-y divide-[var(--line)] border-y border-[var(--line)]">
-          {TOPIC_IDS.map((topic) => (
-            <li key={topic}>
-              <Link
-                href={`/topics/${topic}`}
-                className="grid gap-2 py-6 sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:gap-8"
-              >
-                <span className="font-medium text-[var(--ink)]">
-                  {t(`items.${topic}.title`)}
-                </span>
-                <span className="text-sm leading-relaxed text-[var(--ink2)]">
-                  {t(`items.${topic}.description`)}
-                </span>
-                <span className="font-mono text-[11px] text-[var(--ink3)]">
-                  {t("articles", { count: counts[topic] })}
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-10 grid gap-6 sm:grid-cols-2">
+          {TOPIC_IDS.map((topic) => {
+            const latest = posts.find((post) => post.topic === topic);
+            return (
+              <li key={topic} className="h-full">
+                <Link
+                  href={`/topics/${topic}`}
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition hover:border-[var(--line2)]"
+                >
+                  {latest ? (
+                    <ArticleCover
+                      slug={latest.slug}
+                      cover={latest.cover}
+                      title={latest.title}
+                      hideLabel
+                      flush
+                    />
+                  ) : (
+                    <div className="aspect-[16/9] bg-[var(--bg-code)]" />
+                  )}
+                  <div className="flex flex-1 flex-col p-6">
+                    <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+                      {t(`items.${topic}.title`)}
+                    </h2>
+                    <p className="mt-3 flex-1 text-sm leading-relaxed text-[var(--ink2)]">
+                      {t(`items.${topic}.description`)}
+                    </p>
+                    <p className="mt-5 font-mono text-[11px] text-[var(--ink3)]">
+                      {t("articles", { count: counts[topic] })}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </main>
