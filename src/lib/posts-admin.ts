@@ -7,6 +7,7 @@ import {
   readMdxSource,
   removeMdxSource,
 } from "./content-store";
+import { readEditorial } from "./journal";
 import { getPostSlugs } from "./posts";
 import type {
   AdminLocalePost,
@@ -16,8 +17,7 @@ import type {
   PostMeta,
 } from "./types";
 
-function parseFrontmatter(
-  slug: string,
+export function parseAdminFrontmatter(
   data: Record<string, unknown>,
 ): PostFrontmatter {
   return {
@@ -31,6 +31,7 @@ function parseFrontmatter(
     relatedProjects: Array.isArray(data.relatedProjects)
       ? data.relatedProjects.map(String)
       : [],
+    ...readEditorial(data),
   };
 }
 
@@ -44,7 +45,7 @@ async function readLocalePost(
   const { data, content } = matter(raw);
 
   return {
-    frontmatter: parseFrontmatter(slug, data),
+    frontmatter: parseAdminFrontmatter(data),
     content,
     exists: true,
   };
@@ -65,6 +66,11 @@ export function serializePost(
 
   if (frontmatter.draft) payload.draft = true;
   if (frontmatter.cover) payload.cover = frontmatter.cover;
+  if (frontmatter.topic) payload.topic = frontmatter.topic;
+  if (frontmatter.series) payload.series = frontmatter.series;
+  if (frontmatter.seriesPart) payload.seriesPart = frontmatter.seriesPart;
+  if (frontmatter.featured) payload.featured = true;
+  if (frontmatter.startHere) payload.startHere = frontmatter.startHere;
 
   return matter.stringify(content.trimEnd() + "\n", payload);
 }
@@ -131,6 +137,11 @@ export async function getAllAdminPosts(): Promise<AdminPostSummary[]> {
       cover: primary.frontmatter.cover,
       tags: primary.frontmatter.tags ?? [],
       relatedProjects: primary.frontmatter.relatedProjects ?? [],
+      topic: primary.frontmatter.topic,
+      series: primary.frontmatter.series,
+      seriesPart: primary.frontmatter.seriesPart,
+      featured: primary.frontmatter.featured,
+      startHere: primary.frontmatter.startHere,
       coverImage: getArticleCover(slug, primary.frontmatter.cover),
       readingTime: "",
       readingMinutes: 0,

@@ -42,7 +42,7 @@ C4Context
 
 <Adr
   status="Accepted · 2025-04-12"
-  context="La plateforme de paiement doit supporter integrations wallet, callbacks provider, remboursements, settlement partenaires et réconciliation finance. Les auditeurs ont besoin d'une piste immuable pour chaque mouvement posté."
+  context="La plateforme de paiement doit supporter intégrations wallet, callbacks provider, remboursements, settlement partenaires et réconciliation finance. Les auditeurs ont besoin d'une piste immuable pour chaque mouvement posté."
   decision="Utiliser un ledger en partie double avec postings append-only. Chaque mouvement crée des écritures débit et crédit équilibrées dans une transaction ; les soldes dérivés peuvent être mis en cache, mais le journal reste la source de vérité."
   consequences="Positif : réconciliation et audit deviennent explicables depuis les données. Négatif : les ingénieurs doivent modéliser les événements comptables explicitement, et les chemins d'écriture demandent une discipline transactionnelle plus forte."
 />
@@ -69,7 +69,7 @@ Avec la partie double :
 - « pourquoi ça a changé ? » est une requête journal, pas de l'archéologie
 
 <Callout variant="warning">
-  Un ledger n'est pas une feature de reporting. C'est le contrat qui permet à
+  Un ledger n'est pas une fonction de reporting. C'est le contrat qui permet à
   produit, finance, support et conformité de s'accorder sur ce qui est arrivé
   à l'argent.
 </Callout>

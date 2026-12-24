@@ -30,8 +30,8 @@ export function ArticlePreviewContent({
     }).format(new Date(iso));
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20">
-      <div className="border-b border-[var(--border-subtle)] bg-amber-500/10 px-4 py-2 text-center text-xs font-semibold uppercase tracking-[0.14em] text-amber-200/90">
+    <article className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]/20">
+      <div className="border-b border-[var(--line)] bg-amber-500/10 px-4 py-2 text-center text-xs font-semibold uppercase tracking-[0.14em] text-amber-200/90">
         Preview — unsaved changes
       </div>
       <header className="px-4 py-8 sm:px-8 sm:py-10">
@@ -46,12 +46,12 @@ export function ArticlePreviewContent({
           {frontmatter.publishedAt && (
             <time
               dateTime={frontmatter.publishedAt}
-              className="font-mono text-xs text-[var(--text-muted)]"
+              className="font-mono text-xs text-[var(--ink3)]"
             >
               {formatDate(frontmatter.publishedAt)}
             </time>
           )}
-          <span className="text-xs text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--ink3)]">
             · {stats.text}
           </span>
           {frontmatter.draft && (
@@ -60,16 +60,16 @@ export function ArticlePreviewContent({
             </span>
           )}
         </div>
-        <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+        <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
           {frontmatter.title || "Untitled article"}
         </h1>
         {frontmatter.excerpt && (
-          <p className="mt-3 text-base text-[var(--text-secondary)] sm:text-lg">
+          <p className="mt-3 text-base text-[var(--ink2)] sm:text-lg">
             {frontmatter.excerpt}
           </p>
         )}
       </header>
-      <div className="border-t border-[var(--border-subtle)] px-4 pb-10 sm:px-8">
+      <div className="border-t border-[var(--line)] px-4 pb-10 sm:px-8">
         <div className="prose-article pt-8">{body}</div>
       </div>
     </article>

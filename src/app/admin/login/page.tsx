@@ -3,7 +3,7 @@ import { AdminLoginForm } from "@/components/admin/admin-login-form";
 
 export default function AdminLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-bg-base" />}>
+    <Suspense fallback={<div className="min-h-screen bg-bg" />}>
       <AdminLoginForm />
     </Suspense>
   );

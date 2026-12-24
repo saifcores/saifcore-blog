@@ -23,14 +23,14 @@ A provider status is not a business status. It is an event to interpret. The han
 
 Mobile money rails in West Africa are not uniform. They do not share a dictionary, a settlement window, or a retry behaviour. Your domain must.
 
-## Three facts, not three translations
+## Four facts, not four translations
 
 These are not labels for the same moment:
 
 **ACK** — the rail received or accepted the request.
 **CAPTURED** — value actually moved: debit or credit.
 **SETTLED** — finance recognizes the row in settlement or reconciliation.
-**FAILED** even if an earlier callback announced success.
+**FAILED** — the movement did not happen, even if an earlier callback announced success. Once CAPTURED, an intent reaches FAILED only through an explicit reversal event.
 
 Show the user ACK or CAPTURED. Post to the ledger at CAPTURED or at SETTLED — **one policy, formally documented**. Mix them, and the settlement file will not match the app.
 
@@ -53,6 +53,7 @@ flowchart LR
   Ack --> Captured["CAPTURED"]
   Captured --> Settled["SETTLED"]
   Ack --> Failed["FAILED"]
+  Captured -->|"explicit reversal"| Failed
   Sent --> Recon["Recon poll"]
   Recon --> Ack
   Recon --> Captured
@@ -67,30 +68,37 @@ Each rail gets an adapter. The adapter owns that rail's contract. The handler ne
   INITIATED, SENT, ACK, CAPTURED, SETTLED, FAILED, EXPIRED
 }
 
+// Repository: SELECT ... FOR UPDATE, so concurrent callbacks serialize per intent
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("select p from PaymentIntent p where p.providerRef = :ref")
+Optional<PaymentIntent> findByProviderRefForUpdate(@Param("ref") String ref);
+
 @Transactional
-public PaymentIntent handleCallback(CallbackPayload payload) {
-verifyHmac(payload);
+public PaymentIntent handleCallback(Rail rail, byte[] rawBody, String signatureHeader) {
+  // Verify the exact bytes received, before parsing anything
+  verifyHmac(rawBody, signatureHeader);
+  CallbackPayload payload = adapterFor(rail).parse(rawBody);
 
-PaymentIntent intent = repository
-.findByProviderRef(payload.getReference())
-.orElseThrow(() -> new UnknownReferenceException(payload.getReference()));
+  PaymentIntent intent = repository
+      .findByProviderRefForUpdate(payload.getReference())
+      .orElseThrow(() -> new UnknownReferenceException(payload.getReference()));
 
-if (!intent.canAdvance()) {
-auditLog.duplicateOrStale(intent, payload);
-return intent; // persist the raw body; never rewind
-}
+  // Persist the raw body first: duplicates and stale events are evidence too
+  auditLog.recordRaw(intent, rawBody);
 
-Fact fact = adapterFor(payload.getRail()).interpret(payload);
-switch (fact) {
-case ACK -> intent.transition(ACK);
-case CAPTURED -> intent.transition(CAPTURED);
-case SETTLED -> intent.transition(SETTLED);
-case FAILED -> intent.transition(FAILED);
-case UNKNOWN -> auditLog.unknown(payload); // recon will poll
-}
+  Fact fact = adapterFor(rail).interpret(payload);
+  if (fact == Fact.UNKNOWN) {
+    return intent; // recon will poll
+  }
 
-auditLog.record(intent, payload.getRawBody());
-return repository.save(intent);
+  // Monotonic: CAPTURED never goes back to ACK
+  if (!intent.canTransitionTo(fact)) {
+    auditLog.duplicateOrStale(intent, fact);
+    return intent;
+  }
+
+  intent.transition(fact.toState());
+  return repository.save(intent);
 }`}</CodeBlock>
 
 `interpret()` is where the dictionary lives. On one rail, `SUCCESS` is ACK. On another it is CAPTURED. On a third it is only an intermediate state. The word is not the moment — the adapter is.

@@ -1,7 +1,7 @@
 ---
-title: Concevoir des systèmes fintech scalables
+title: Concevoir des systèmes fintech qui passent à l'échelle
 excerpt: >-
-  Scaler n'est pas un plus gros cluster Postgres. C'est des frontières d'argent
+  Passer à l'échelle n'est pas un plus gros cluster Postgres. Ce sont des frontières d'argent
   claires, des commandes idempotentes, et un ledger que la finance peut défendre
   sous pression.
 kind: code
@@ -21,7 +21,7 @@ cover: /images/articles/scalable-fintech-systems.png
 
 Les systèmes d'argent échouent cher : doubles débits, settlements ambigus, tableurs de réconciliation qui divergent de la base de vérité.
 
-Le correctif n'est rarement pas une plus grosse base. Ce sont des frontières explicites entre **initiation**, **autorisation**, **clearing** et **réconciliation** — chacune avec ses invariants et sa piste d'audit.
+Le correctif est rarement une plus grosse base. Ce sont des frontières explicites entre **initiation**, **autorisation**, **clearing** et **réconciliation** — chacune avec ses invariants et sa piste d'audit.
 
 ```mermaid
 flowchart LR
@@ -39,31 +39,45 @@ Chaque mouvement d'argent commence comme une **commande**, pas un effet de bord.
 
 Les retries sont inévitables. Dix retries doivent égaler **une** intention économique.
 
-<CodeBlock title="Clé d'idempotence sur la commande d'écriture">{`import { randomUUID } from "node:crypto";
+<CodeBlock title="Clé d'idempotence sur la commande d'écriture">{`import { createHash, randomUUID } from "node:crypto";
 
 type CreatePayment = {
-  amount: number;
+  /** Unités mineures entières (le XOF n'a pas de décimales) — jamais un float */
+  amountMinor: bigint;
   currency: string;
   /** Générée côté client ; les retries DOIVENT réutiliser la même clé */
   idempotencyKey: string;
 };
 
 export async function createPaymentIntent(cmd: CreatePayment) {
-  const existing = await store.findByIdempotencyKey(cmd.idempotencyKey);
-  if (existing) return existing;
+  const requestHash = createHash("sha256")
+    .update(cmd.currency + ":" + cmd.amountMinor.toString())
+    .digest("hex");
 
-  const intent = {
-    id: randomUUID(),
-    ...cmd,
-    status: "requires_confirmation" as const,
-  };
-  await store.save(intent);
-  return intent;
+  // UNIQUE (idempotency_key) : la base arbitre les retries concurrents
+  const inserted = await db.query(
+    "INSERT INTO payment_intents " +
+      "(id, idempotency_key, request_hash, amount_minor, currency, status) " +
+      "VALUES ($1, $2, $3, $4, $5, 'requires_confirmation') " +
+      "ON CONFLICT (idempotency_key) DO NOTHING RETURNING *",
+    [randomUUID(), cmd.idempotencyKey, requestHash, cmd.amountMinor, cmd.currency],
+  );
+  if (inserted.rows[0]) return inserted.rows[0];
+
+  const existing = await db.query(
+    "SELECT * FROM payment_intents WHERE idempotency_key = $1",
+    [cmd.idempotencyKey],
+  );
+  if (existing.rows[0].request_hash !== requestHash) {
+    // Même clé, requête différente : rejeter, ne jamais écraser
+    throw new HttpError(409, "idempotency key reused with a different request");
+  }
+  return existing.rows[0];
 }`}</CodeBlock>
 
 <Callout variant="info">
   Mettez l'idempotence dans le contrat OpenAPI et les tests d'intégration —
-  pas seulement dans un commentaire. Loggez la clé à chaque retry avec des
+  pas seulement dans un commentaire. Journalisez la clé à chaque retry avec des
   correlation IDs pour que le support suive une action utilisateur.
 </Callout>
 
@@ -77,7 +91,7 @@ Gardez la policy déterministe, indépendante de l'optimisme UI. Une réponse PS
 
 Si la finance ne peut pas expliquer votre modèle de ledger en une session tableau blanc, les ops paieront la taxe pour toujours.
 
-Préférez des événements append-only. Rendez « pourquoi ce montant est-il là ? » répondable depuis les données. Les tables de solde mutable sont acceptables comme **projections** — dangereuses comme seul enregistrement. Voir l'[ADR double-entry ledger](/articles/adr-double-entry-ledger-payments).
+Préférez des événements append-only. Rendez la réponse à « pourquoi ce montant est-il là ? » traçable depuis les données. Les tables de solde mutable sont acceptables comme **projections** — dangereuses comme seul enregistrement. Voir l'[ADR double-entry ledger](/fr/articles/adr-double-entry-ledger-payments).
 
 | Couche | Possède | Ne doit pas posséder |
 | --- | --- | --- |
@@ -90,12 +104,12 @@ Préférez des événements append-only. Rendez « pourquoi ce montant est-il l�
 
 La réconciliation n'est pas une corvée de fin de mois. C'est la boucle de feedback qui prouve que vos états collent à la réalité.
 
-- **Hot path** — poller les intents au-delà du SLA provider.
-- **Batch quotidien** — matcher fichiers de settlement et écritures.
+- **Chemin critique** — interroger les intents au-delà du SLA provider.
+- **Batch quotidien** — faire concorder fichiers de settlement et écritures.
 - **File manuelle** — les `UNKNOWN` ne passent jamais en auto-success.
 
 ## En résumé
 
-Le scale horizontal sans ces frontières accélère juste l'argent en double et les threads Slack plus bruyants.
+Le passage à l'échelle horizontal sans ces frontières accélère juste l'argent en double et les threads Slack plus bruyants.
 
-> **Un système fintech scalable est celui où chaque franc peut s'expliquer — qui l'a ordonné, qui l'a autorisé, quel rail l'a touché, et quelle ligne de journal le prouve.**
+> **Un système fintech qui passe à l'échelle est celui où chaque franc peut s'expliquer — qui l'a ordonné, qui l'a autorisé, quel rail l'a touché, et quelle ligne de journal le prouve.**

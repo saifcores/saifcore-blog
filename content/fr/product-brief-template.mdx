@@ -1,6 +1,6 @@
 ---
-title: "Brief produit — template d'une page"
-excerpt: "Aligner problème, utilisateurs, métriques et non-goals explicites sur une seule page avant tout diagramme ou sprint."
+title: "Brief produit — modèle d'une page"
+excerpt: "Aligner problème, utilisateurs, métriques et non-objectifs explicites sur une seule page avant tout diagramme ou sprint."
 kind: document
 publishedAt: "2024-10-01"
 cover: "/images/articles/product-brief-template.png"
@@ -8,53 +8,53 @@ tags: [produit, discovery, template, alignement]
 topic: templates
 ---
 
-Utilisez ce outline dans Confluence, Notion, ou un fichier Markdown du repo. L'objectif est un **vocabulaire partagé** et des **hypothèses testables** avant l'architecture ou les engagements de sprint.
+Utilisez cette trame dans Confluence, Notion, ou un fichier Markdown du dépôt. L'objectif est un **vocabulaire partagé** et des **hypothèses testables** avant l'architecture ou les engagements de sprint.
 
 Si deux lecteurs ne sont pas d'accord sur ce que signifie « succès », arrêtez. Clarifiez le brief d'abord.
 
-## L'outline d'une page
+## La trame d'une page
 
-1. **Énoncé du problème** — douleur utilisateur + douleur business en un paragraphe. Pas de solution encore.
+1. **Énoncé du problème** — douleur utilisateur + enjeu métier en un paragraphe. Pas encore de solution.
 2. **Utilisateurs cibles** — personas ou segments + jobs-to-be-done principaux.
-3. **Métriques de succès** — leading (activation, rétention) et lagging (revenu, NPS) avec cibles approximatives.
-4. **Contraintes** — réglementaire, SLA, budget, timeline, dépendances d'autres équipes.
-5. **Non-goals** — ce qui est explicitement hors scope pour cette phase. Dire non au scope creep tôt.
-6. **Risques & questions ouvertes** — ce qui doit être validé avant le build ; qui possède chaque item de discovery.
+3. **Métriques de succès** — indicateurs avancés (taux d'activation, usage la première semaine) et retardés (rétention à 90 jours, chiffre d'affaires) avec cibles approximatives.
+4. **Contraintes** — réglementaire, SLA, budget, calendrier, dépendances envers d'autres équipes.
+5. **Non-objectifs** — ce qui est explicitement hors périmètre pour cette phase. Dire non à la dérive du périmètre tôt.
+6. **Risques & questions ouvertes** — ce qui doit être validé avant la réalisation ; qui est responsable de chaque point à explorer.
 
 ```mermaid
 flowchart TB
   Problem["Problème"] --> Users["Utilisateurs"]
   Users --> Metrics["Métriques"]
   Metrics --> Constraints["Contraintes"]
-  Constraints --> NonGoals["Non-goals"]
+  Constraints --> NonGoals["Non-objectifs"]
   NonGoals --> Risks["Risques"]
   Risks --> Build["Seulement ensuite : architecture / sprint"]
 ```
 
 ## Comment l'utiliser en pratique
 
-| Anti-pattern                                        | Meilleur geste                                                |
-| --------------------------------------------------- | ------------------------------------------------------------- |
-| Le brief est déjà un deck de slides avec diagrammes | Écrire le problème en une phrase que tout le monde peut citer |
-| Métriques = vanity counts                           | Coupler leading + lagging avec owners                         |
-| Section non-goals vide                              | Lister les trois features tentantes refusées cette phase      |
-| Risques possédés par « l'équipe »                   | Un nom par question ouverte                                   |
+| Piège                                              | Meilleure approche                                                   |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| Le brief est déjà une présentation avec diagrammes | Écrire le problème en une phrase que tout le monde peut citer        |
+| Métriques de vanité                                | Associer indicateurs avancés et retardés, chacun avec un responsable |
+| Section non-objectifs vide                         | Lister les trois fonctionnalités tentantes refusées pour cette phase |
+| Risques portés par « l'équipe »                    | Un nom par question ouverte                                          |
 
 <Callout variant="warning">
-  Si le brief est déjà un deck de slides avec diagrammes, vous avez sauté la
-  partie dure — écrire le problème en une phrase que tout le monde peut citer.
+  Si l'énoncé du problème nomme déjà une solution, vous avez sauté la partie
+  difficile — décrire la douleur avant de choisir le remède.
 </Callout>
 
-## Barre de qualité avant kickoff
+## Critères de qualité avant le lancement
 
-- [ ] La phrase problème tient dans un message Slack sans perdre le sens
-- [ ] Au moins une métrique leading et une lagging nommées
-- [ ] Trois non-goals écrits (pas implicites)
-- [ ] Chaque question ouverte a un owner et une date « decide by »
-- [ ] Les contraintes incluent les ennuyeuses : conformité, settlement, charge support
+- [ ] L'énoncé du problème tient dans un message Slack sans perdre son sens
+- [ ] Au moins un indicateur avancé et un indicateur retardé nommés
+- [ ] Trois non-objectifs écrits (pas implicites)
+- [ ] Chaque question ouverte a un responsable et une date de décision
+- [ ] Les contraintes incluent les plus ingrates : conformité, règlement, charge support
 
 ## En résumé
 
-L'architecture sans brief invente les requirements dans la pull request. Un brief d'une page coûte moins cher qu'un trimestre de thrash.
+L'architecture sans brief invente les exigences dans la pull request. Un brief d'une page coûte moins cher qu'un trimestre de flottement.
 
 > **Si vous ne pouvez pas dire ce que vous ne construisez pas, vous n'avez pas décidé ce que vous construisez.**

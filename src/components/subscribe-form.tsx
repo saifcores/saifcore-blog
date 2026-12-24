@@ -60,7 +60,10 @@ export function SubscribeForm({
 
   if (status === "success") {
     return (
-      <div className={compact ? "text-sm" : "max-w-md text-sm"}>
+      <div
+        role="status"
+        className={compact ? "text-sm" : "max-w-md text-sm"}
+      >
         <p className="font-medium text-[var(--ink)]">{t("successTitle")}</p>
         <p className="mt-1 text-[var(--ink2)]">
           {t.rich("successBody", {
@@ -99,12 +102,13 @@ export function SubscribeForm({
           }}
           aria-invalid={status === "invalid"}
           aria-describedby={status === "invalid" ? `${id}-error` : undefined}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--line2)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--ink3)]"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--line2)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--ink3)] focus:border-[var(--acc)] focus:ring-4 focus:ring-[var(--ring)]/25 aria-[invalid=true]:border-[var(--fail)]"
         />
         <button
           type="submit"
           disabled={pending}
-          className="btn-accent h-11 px-4 text-sm disabled:opacity-60"
+          aria-busy={pending}
+          className="btn-accent h-11 px-5 text-sm disabled:cursor-wait disabled:opacity-60"
         >
           {t("submit")}
         </button>
@@ -134,14 +138,16 @@ export function SubscribeForm({
       {showHint && (
         <p className="mt-2 text-sm text-[var(--ink3)]">{t("hint")}</p>
       )}
-      {status === "invalid" && (
-        <p id={`${id}-error`} className="mt-2 text-sm text-[var(--fail)]">
-          {t("invalid")}
-        </p>
-      )}
-      {status === "unavailable" && (
-        <p className="mt-2 text-sm text-[var(--fail)]">{t("unavailable")}</p>
-      )}
+      <div aria-live="polite">
+        {status === "invalid" && (
+          <p id={`${id}-error`} className="mt-2 text-sm text-[var(--fail)]">
+            {t("invalid")}
+          </p>
+        )}
+        {status === "unavailable" && (
+          <p className="mt-2 text-sm text-[var(--fail)]">{t("unavailable")}</p>
+        )}
+      </div>
     </form>
   );
 }

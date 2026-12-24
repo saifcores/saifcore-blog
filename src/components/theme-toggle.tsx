@@ -77,7 +77,7 @@ export function ThemeToggle() {
 
   return (
     <div
-      className="flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-0.5"
+      className="flex items-center gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--surface)]/50 p-0.5"
       role="radiogroup"
       aria-label={t("toggle")}
     >
@@ -94,8 +94,8 @@ export function ThemeToggle() {
             onClick={() => setPreference(mode)}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
               active
-                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-card)] ring-1 ring-[var(--border-subtle)]"
-                : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]/60 hover:text-[var(--text-primary)]"
+                ? "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow)] ring-1 ring-[var(--line)]"
+                : "text-[var(--ink3)] hover:bg-[var(--surface)]/60 hover:text-[var(--ink)]"
             }`}
           >
             <ThemeIcon mode={mode} />

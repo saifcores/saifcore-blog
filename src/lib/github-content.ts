@@ -85,15 +85,20 @@ export type GitHubCmsDiagnostics = {
   canPush?: boolean;
   canWriteContents?: boolean;
   readyForCmsWrites: boolean;
+  writesOnGitHub: boolean;
   issues: string[];
 };
 
-export async function getGitHubCmsDiagnostics(): Promise<GitHubCmsDiagnostics> {
+export async function getGitHubCmsDiagnostics(options?: {
+  probeWrite?: boolean;
+}): Promise<GitHubCmsDiagnostics> {
+  const probeWrite = options?.probeWrite !== false;
   const config = getGitHubConfig();
   if (!config) {
     return {
       configured: false,
       readyForCmsWrites: false,
+      writesOnGitHub: false,
       issues: ["GITHUB_TOKEN and GITHUB_REPO are not set."],
     };
   }
@@ -124,7 +129,7 @@ export async function getGitHubCmsDiagnostics(): Promise<GitHubCmsDiagnostics> {
     }
 
     let canWriteContents: boolean | undefined;
-    if (canRead) {
+    if (canRead && probeWrite) {
       const probe = await probeContentsWrite();
       canWriteContents = probe.ok;
       if (!probe.ok) {
@@ -151,7 +156,10 @@ export async function getGitHubCmsDiagnostics(): Promise<GitHubCmsDiagnostics> {
       canRead,
       canPush,
       canWriteContents,
-      readyForCmsWrites: canWriteContents === true,
+      readyForCmsWrites: probeWrite
+        ? canWriteContents === true
+        : canRead && canPush,
+      writesOnGitHub: isGitHubContentStoreEnabled(),
       issues,
     };
   } catch (error) {
@@ -167,6 +175,7 @@ export async function getGitHubCmsDiagnostics(): Promise<GitHubCmsDiagnostics> {
       branch: config.branch,
       tokenKind: tokenKind(config.token),
       readyForCmsWrites: false,
+      writesOnGitHub: isGitHubContentStoreEnabled(),
       issues,
     };
   }

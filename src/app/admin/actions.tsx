@@ -30,7 +30,7 @@ export async function previewArticleAction(input: PreviewArticleInput) {
   const rawContent = input.content.trim() || DEFAULT_PREVIEW_BODY;
   const slug = input.slug?.trim() || "preview-draft";
 
-  const body = await renderMdx(rawContent, ADR_LABELS[locale]);
+  const body = await renderMdx(rawContent, ADR_LABELS[locale], locale);
 
   return (
     <ArticlePreviewContent

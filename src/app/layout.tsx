@@ -30,7 +30,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className="min-h-full bg-bg-base text-text-primary"
+        className="min-h-full bg-bg text-ink"
         suppressHydrationWarning
       >
         <Script id="theme-boot" strategy="beforeInteractive">

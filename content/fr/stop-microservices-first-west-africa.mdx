@@ -5,7 +5,7 @@ excerpt: >-
   personnes. Plaidoyer pour un monolithe bien modularisé, jusqu'à ce que trafic
   et effectif justifient vraiment la scission.
 kind: writing
-publishedAt: '2025-06-18'
+publishedAt: '2026-07-20'
 tags:
   - architecture
   - microservices
@@ -13,15 +13,14 @@ tags:
   - fintech
   - afrique-ouest
   - ops
-relatedProjects:
-  - ecom-360-pme
+relatedProjects: []
 draft: true
 cover: /images/articles/stop-microservices-first-west-africa.svg
 ---
 
-Un pitch d'architecture sur deux pour une nouvelle MVP fintech dans la région commence par un diagramme de services : service auth, service paiement, service notifications, un bus de messages entre les trois, chacun avec sa propre base et son propre pipeline de déploiement.
+Un pitch d'architecture sur deux pour un nouveau MVP fintech dans la région commence par un diagramme de services : service auth, service paiement, service notifications, un bus de messages entre les trois, chacun avec sa propre base et son propre pipeline de déploiement.
 
-L'équipe derrière compte en général **trois ingénieurs et personne dédié aux ops**. Ce diagramme n'est pas une architecture — c'est une liste de souhaits pour une entreprise qui n'existe pas encore.
+L'équipe derrière compte en général **trois ingénieurs et aucune personne dédiée aux ops**. Ce diagramme n'est pas une architecture — c'est une liste de souhaits pour une entreprise qui n'existe pas encore.
 
 ## D'où vient ce réflexe
 
@@ -34,7 +33,7 @@ Copier cette structure à trois ingénieurs en importe les coûts :
 | Appels réseau | Appels de fonction |
 | Transactions distribuées | Transactions base de données |
 | Trois alertes à 2h | Un process, un modèle mental |
-| Pipelines de deploy par service | Un seul train de release |
+| Pipelines de déploiement par service | Un seul train de release |
 
 <Callout variant="info">
   La question n'est jamais « monolithe ou microservices » dans l'abstrait.
@@ -46,7 +45,7 @@ Copier cette structure à trois ingénieurs en importe les coûts :
 
 Extrayez un module quand une **contrainte concrète** l'impose — pas un article de blog sur Netflix :
 
-1. Un module a un **profil de charge** réellement différent — par ex. l'ingestion de webhooks doit scaler indépendamment du dashboard admin.
+1. Un module a un **profil de charge** réellement différent — par ex. l'ingestion de webhooks doit passer à l'échelle indépendamment du dashboard admin.
 2. Deux équipes doivent livrer et déployer ce module sur des **calendriers séparés** sans coordonner une release.
 3. Un composant a des exigences de **conformité ou de résidence des données** différentes du reste du système.
 4. Le **rayon d'impact** d'une panne du module doit être contenu — un job de reporting qui plante ne doit jamais entraîner les paiements avec lui.
@@ -54,7 +53,7 @@ Extrayez un module quand une **contrainte concrète** l'impose — pas un articl
 ```mermaid
 flowchart LR
   Start["MVP · 3 ingénieurs"] --> Mono["Monolithe modulaire"]
-  Mono -->|"Charge / équipe / conformité / blast radius"| Split["Extraire un service"]
+  Mono -->|"Charge / équipe / conformité / rayon d'impact"| Split["Extraire un service"]
   Mono -->|"Pas de contrainte concrète"| Stay["Rester modulaire · livrer"]
 ```
 

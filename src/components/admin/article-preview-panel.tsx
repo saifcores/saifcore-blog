@@ -22,42 +22,50 @@ export function ArticlePreviewPanel({
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const loadPreview = useCallback(() => {
-    setError("");
-    startTransition(async () => {
-      try {
-        const rendered = await previewArticleAction({
-          slug,
-          locale,
-          frontmatter,
-          content,
-        });
-        setPreview(rendered);
-      } catch (err) {
-        setPreview(null);
-        setError(
-          err instanceof Error ? err.message : "Preview failed to render.",
-        );
-      }
-    });
-  }, [slug, locale, frontmatter, content]);
+  const renderPreview = useCallback(
+    (source: {
+      slug: string;
+      locale: LocaleCode;
+      frontmatter: PostFrontmatter;
+      content: string;
+    }) => {
+      startTransition(async () => {
+        try {
+          const rendered = await previewArticleAction(source);
+          setPreview(rendered);
+          setError("");
+        } catch (err) {
+          setPreview(null);
+          setError(
+            err instanceof Error ? err.message : "Preview failed to render.",
+          );
+        }
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
-    loadPreview();
-  }, [loadPreview]);
+    const timer = window.setTimeout(() => {
+      renderPreview({ slug, locale, frontmatter, content });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [slug, locale, frontmatter, content, renderPreview]);
 
   return (
     <ThemeProvider>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-[var(--text-muted)]">
+          <p className="text-sm text-[var(--ink3)]">
             Renders with the same MDX components and styles as the public blog.
           </p>
           <button
             type="button"
-            onClick={loadPreview}
+            onClick={() =>
+              renderPreview({ slug, locale, frontmatter, content })
+            }
             disabled={isPending}
-            className="shrink-0 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-sm font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-hover)] disabled:opacity-50"
+            className="shrink-0 rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-medium text-[var(--ink2)] transition hover:border-[var(--line2)] disabled:opacity-50"
           >
             {isPending ? "Rendering…" : "Refresh preview"}
           </button>
@@ -70,7 +78,7 @@ export function ArticlePreviewPanel({
         )}
 
         {isPending && !preview && !error && (
-          <div className="rounded-2xl border border-[var(--border-subtle)] px-6 py-16 text-center text-sm text-[var(--text-muted)]">
+          <div className="rounded-2xl border border-[var(--line)] px-6 py-16 text-center text-sm text-[var(--ink3)]">
             Rendering preview…
           </div>
         )}

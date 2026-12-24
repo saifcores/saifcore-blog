@@ -4,7 +4,8 @@
     "description": "Architecture guides, ADRs, and engineering insights on payment rails, distributed backends, and resilient fintech platforms."
   },
   "common": {
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "breadcrumb": "Breadcrumb"
   },
   "theme": {
     "toggle": "Theme",
@@ -29,8 +30,7 @@
     "localeEn": "English",
     "localeFr": "Français",
     "localeShortEn": "EN",
-    "localeShortFr": "FR",
-    "bookCall": "Book a call"
+    "localeShortFr": "FR"
   },
   "home": {
     "metaTitle": "Articles & Deep Dives | SAIFCORE Blog",
@@ -39,17 +39,24 @@
     "subtitle": "Architecture guides, ADRs, and practical techniques from designing payment rails, distributed backends, and resilient platforms in Africa and beyond.",
     "masthead": "I write the decision, then the system that has to survive it.",
     "dek": "Payment rails, ledgers, and the backends that have to stay up.",
-    "readLead": "Read the essay",
     "startHere": "Start here",
     "index": "All essays",
-    "seriesProgress": "{published} of {planned} published",
-    "portfolioCta": "View portfolio",
-    "portfolioHint": "Case studies, services, and experience on saifcore.tech",
     "allTopics": "All topics",
     "empty": "Nothing in this topic yet.",
     "showing": "{shown} of {total}",
     "loadMore": "Load more",
-    "edition": "Edition"
+    "edition": "Edition",
+    "eyebrow": "Engineering journal · Payments & backends",
+    "browseTopics": "Browse topics",
+    "authorName": "Saïfoulaye Diallo",
+    "authorRole": "Payments & backend architect",
+    "statEssays": "{count, plural, one {essay} other {essays}}",
+    "statTopics": "{count, plural, one {topic} other {topics}}",
+    "statSeries": "{count, plural, one {series} other {series}}",
+    "latest": "Latest",
+    "browseByTopic": "Browse by topic",
+    "bandTitle": "Get the next essay in your inbox",
+    "bandBody": "Incidents, ADRs, and the design decisions behind payment systems that have to stay correct. No noise, unsubscribe anytime."
   },
   "articles": {
     "readArticle": "Read article",
@@ -88,7 +95,16 @@
     "bylineIn": "in",
     "previous": "Previous",
     "next": "Next",
-    "subscribeClose": "The next essay"
+    "subscribeClose": "The next essay",
+    "moreEssays": "More essays"
+  },
+  "share": {
+    "label": "Share",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "linkedin": "Share on LinkedIn",
+    "x": "Share on X",
+    "native": "Share…"
   },
   "unpublished": {
     "badge": "Coming soon",
@@ -100,7 +116,6 @@
     "tagline": "Architecture guides and engineering insights on payments, fintech, and enterprise backends.",
     "subscribeTitle": "Subscribe",
     "rights": "© {year} Saïfoulaye DIALLO · SAIFCORE Blog",
-    "exploreLabel": "Explore",
     "connectLabel": "Connect",
     "articles": "Articles",
     "portfolio": "Portfolio",
@@ -111,7 +126,9 @@
     "topics": "Topics",
     "series": "Series",
     "about": "About",
-    "author": "Author"
+    "feeds": "Feeds",
+    "subscribeHeadline": "One essay a month on systems that move money.",
+    "colophon": "Written in Dakar · Built with Next.js"
   },
   "topics": {
     "metaTitle": "Topics",
@@ -164,6 +181,9 @@
     "kicker": "{count} parts",
     "partLabel": "Part {part}",
     "draft": "In draft",
+    "progress": "{published} of {parts} parts published",
+    "followTitle": "Follow the series",
+    "followBody": "New parts land in the monthly essay. Subscribe to get the next one.",
     "items": {
       "payment-states-that-lie": {
         "title": "Payment states that lie",
@@ -191,7 +211,8 @@
     "empty": "No hit for “{query}”",
     "hint": "Try a topic, or a word from a title.",
     "navigate": "move",
-    "open": "open"
+    "open": "open",
+    "close": "Close search"
   },
   "notFound": {
     "method": "GET",

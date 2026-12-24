@@ -40,11 +40,11 @@ The client fires the same payout again. Then again.
 
 | What the client saw  | What was actually happening                  |
 | -------------------- | -------------------------------------------- |
-| Timeout at 3 seconds | The first transfer was still crawling (5–8s) |
+| Timeout at 3 seconds | The first transfer was still crawling (4–8s) |
 | No response          | The provider was slow, not down              |
 | Safe to retry        | The first request had already arrived        |
 
-Within ninety seconds the same payout command had been submitted **three times**. On the provider side, all three would have succeeded — three separate transfers, same amount, same recipient, one sale.
+Within ninety seconds the same payout command had been submitted **three times**. On the provider side, all three would have succeeded — three separate transfers, same amount, same recipient, one sale — unless a stable reference was also forwarded to the provider as a second layer of defence (MTN MoMo's `X-Reference-Id`, for instance, rejects repeats).
 
 Finance would not have seen it that afternoon. They would have seen it in an end-of-day file — or days later — with no trail back to a three-second timeout.
 
@@ -56,11 +56,11 @@ sequenceDiagram
 
   Client->>API: Payout (key=K)
   API->>Provider: Transfer #1
-  Note over Provider: Slow (5–8s)
+  Note over Provider: Slow (4–8s)
   Note over Client: Timeout at 3s
   Client->>API: Retry (key=K)
   Client->>API: Retry (key=K)
-  API-->>Client: Same response (in-flight)
+  API-->>Client: In progress (409/202)
   Provider-->>API: Transfer #1 OK
   Note over API: Retries #2 and #3 discarded
 ```
@@ -82,14 +82,14 @@ The interview question is not whether you know the word. It is: **what is the ke
 
 ## The one check that held
 
-The payout endpoint did not accept a random UUID. It required a key hashed from **merchant + order + amount** — the business intent, not a ticket the retry loop could mint again on every attempt.
+The payout endpoint required an idempotency key generated **once per payout intent** — here the `payout_id`, though a UUID works just as well — persisted before the first attempt and reused on every retry. Not a ticket the retry loop could mint again on every attempt, which is exactly what the buggy client had been doing. Do not hash the amount into it either: correct the amount and you get a new key, and a second transfer. And a reused key that arrives with a different payload is rejected.
 
-All three retries carried the same key. The server saw calls two and three as duplicates of a command already in flight, returned the original response, and never issued a second transfer.
+All three retries carried the same key. Before calling the provider, the server claims the key with an atomic insert under a unique constraint; concurrent duplicates get an in-progress status, not a second transfer. Calls two and three got that in-progress status (409/202) while the first call was in flight — then the stored result once it completed — and no second transfer was ever issued.
 
-| How you mint the key               | What a retry storm does                                           |
-| ---------------------------------- | ----------------------------------------------------------------- |
-| New UUID on every attempt          | Three transfers. Finance incident. Call to the merchant.          |
-| Stable hash of the business intent | One transfer. A noisy log. Nobody in finance ever hears about it. |
+| How you mint the key                        | What a retry storm does                                           |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| Key generated per attempt                   | Three transfers. Finance incident. Call to the merchant.          |
+| Key generated once per intent and persisted | One transfer. A noisy log. Nobody in finance ever hears about it. |
 
 | Who             | Without that key                                    | With it                                |
 | --------------- | --------------------------------------------------- | -------------------------------------- |
@@ -101,11 +101,11 @@ No refund. No awkward call. Just a slightly noisy log that a bored engineer read
 
 ## The Friday that would have happened
 
-If the key had been a fresh UUID on each retry, Thursday's payout would have landed three times. Friday's settlement file would have been _too right_ — extra credits, not missing rows. Product would have called it a win. Finance would have called it a leak. Someone would have been on the phone with the merchant, explaining a refund for money they had already spent.
+If the key had been a fresh UUID on each retry, Thursday's payout would have landed three times. Friday's settlement file would have been _too right_ — extra credits, not missing rows. Product would have called it a win. Finance would have called it a leak. Someone would have been on the phone with the merchant, asking for the overpayment back — money they had already spent.
 
 Same rails as the `SUCCESS` callback. Different lie: not a word, a gap.
 
-The lesson was not “add retries carefully.” It was that idempotency has to be derived from the **business intent** of a command, not from a client-side identifier that a retry can accidentally reset.
+The lesson was not “add retries carefully.” It was that idempotency has to be anchored to the **business intent** of a command — one key per intent, persisted before the first attempt — not to an identifier that a retry can accidentally reset.
 
 Same rule as in [scalable fintech systems](/articles/scalable-fintech-systems): ten retries must equal **one** economic intent. If the key can change between attempts, the safety net was never there.
 
@@ -117,7 +117,7 @@ Same rule as in [scalable fintech systems](/articles/scalable-fintech-systems): 
 
 A word lied. Silence lied. The next lie is a box that stops too early.
 
-Thursday's key saved one payout. A gateway has to hold that same rule on every hop: auth, capture, settlement, ledger, webhook, payout. Each can timeout. Each can retry. Each can look finished while the money is still in flight.
+Thursday's key saved one payout. A gateway has to hold that same rule on every hop: auth, capture, settlement, ledger, webhook, payout. Each can time out. Each can retry. Each can look finished while the money is still in flight.
 
 Interview diagrams stop at “call Visa.” The money is lost in the gaps.
 

@@ -8,12 +8,14 @@ type DrawioViewerProps = {
   viewerUrl: string;
   drawioUrl: string;
   title?: string;
+  frameLabel?: string;
 };
 
 export function DrawioViewer({
   viewerUrl,
   drawioUrl,
   title,
+  frameLabel = "Draw.io architecture diagram",
 }: DrawioViewerProps) {
   const { theme } = useTheme();
 
@@ -30,7 +32,7 @@ export function DrawioViewer({
       <iframe
         key={src}
         src={src}
-        title={title ?? "Draw.io architecture diagram"}
+        title={title ?? frameLabel}
         loading="lazy"
         className="drawio-viewer-frame"
         sandbox="allow-scripts allow-same-origin allow-popups"

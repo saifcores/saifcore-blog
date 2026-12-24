@@ -111,7 +111,7 @@ export default async function LocaleLayout({
           <SearchProvider entries={posts.map(toSearchEntry)}>
             <a
               href="#main-content"
-              className="fixed left-4 top-4 z-100 -translate-y-16 rounded-lg bg-[var(--accent-blue)] px-4 py-2 text-sm font-semibold text-white opacity-0 transition focus:translate-y-0 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+              className="fixed left-4 top-4 z-100 -translate-y-16 rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white opacity-0 transition focus:translate-y-0 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
             >
               {tCommon("skipToContent")}
             </a>
