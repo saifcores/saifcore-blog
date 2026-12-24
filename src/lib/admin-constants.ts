@@ -67,10 +67,10 @@ export const ADR_LABELS: Record<
     consequencesLabel: "Tradeoffs & Consequences",
   },
   fr: {
-    statusLabel: "Statut",
-    contextLabel: "Contexte",
-    decisionLabel: "Décision",
-    consequencesLabel: "Conséquences",
+    statusLabel: "Statut actuel",
+    contextLabel: "Contexte & arrière-plan",
+    decisionLabel: "Décision finale",
+    consequencesLabel: "Arbitrages & conséquences",
   },
 };
 

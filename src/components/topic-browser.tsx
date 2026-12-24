@@ -7,7 +7,8 @@ import { ArticleCard } from "@/components/article-card";
 import { TOPIC_IDS } from "@/lib/journal";
 import type { PostMeta, TopicId } from "@/lib/types";
 
-type Sort = "newest" | "oldest" | "reading";
+const SORTS = ["newest", "oldest", "reading"] as const;
+type Sort = (typeof SORTS)[number];
 
 const PAGE = 6;
 
@@ -65,26 +66,43 @@ export function TopicBrowser({
         ))}
       </div>
 
-      <label className="mt-6 flex items-center gap-2 text-sm text-[var(--ink2)]">
-        <span>{t("sort")}</span>
-        <select
-          value={sort}
-          onChange={(event) => {
-            setSort(event.target.value as Sort);
-            setShown(PAGE);
-          }}
-          className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1"
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <span id="topic-sort-label" className="eyebrow">
+          {t("sort")}
+        </span>
+        <div
+          role="radiogroup"
+          aria-labelledby="topic-sort-label"
+          className="inline-flex rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5"
         >
-          <option value="newest">{t("newest")}</option>
-          <option value="oldest">{t("oldest")}</option>
-          <option value="reading">{t("reading")}</option>
-        </select>
-      </label>
+          {SORTS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={sort === option}
+              onClick={() => {
+                setSort(option);
+                setShown(PAGE);
+              }}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                sort === option
+                  ? "bg-[var(--ink)] text-[var(--bg)]"
+                  : "text-[var(--ink2)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {t(option)}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {visible.length === 0 ? (
-        <p className="mt-8 text-sm text-[var(--ink3)]">{t("empty")}</p>
+        <p className="mt-8 rounded-2xl border border-dashed border-[var(--line2)] p-8 text-center text-sm text-[var(--ink3)]">
+          {t("empty")}
+        </p>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((post) => (
             <ArticleCard
               key={post.slug}
@@ -99,8 +117,8 @@ export function TopicBrowser({
         </div>
       )}
 
-      <div className="mt-6 flex items-center justify-between gap-4">
-        <p className="font-mono text-[11px] text-[var(--ink3)]">
+      <div className="mt-8 flex items-center justify-between gap-4">
+        <p className="meta">
           {t("showing", {
             shown: visible.length,
             total: ordered.length,
@@ -110,7 +128,7 @@ export function TopicBrowser({
         {shown < ordered.length && (
           <button
             type="button"
-            className="btn-line px-4 py-2 text-sm"
+            className="btn-line rounded-full px-4 py-2 text-sm"
             onClick={() => setShown((count) => count + PAGE)}
           >
             {home("loadMore")}

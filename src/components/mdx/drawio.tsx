@@ -12,6 +12,7 @@ import {
 } from "@/lib/diagrams";
 import { DiagramFigure } from "./diagram-figure";
 import { DrawioViewer } from "./drawio-viewer";
+import { MDX_LABELS, type MdxLabels } from "./labels";
 import { ThemedDiagramImage } from "./themed-diagram-image";
 
 type DrawioProps = {
@@ -20,11 +21,18 @@ type DrawioProps = {
   title?: string;
   caption?: string;
   alt?: string;
+  labels?: MdxLabels;
 };
 
-export function Drawio({ src, title, caption, alt }: DrawioProps) {
+export function Drawio({
+  src,
+  title,
+  caption,
+  alt,
+  labels = MDX_LABELS.en,
+}: DrawioProps) {
   const normalized = normalizeDiagramSrc(src);
-  const label = alt ?? title ?? "Architecture diagram";
+  const label = alt ?? title ?? labels.architectureDiagram;
   const drawioSource = isDrawioSource(normalized) ? normalized : undefined;
 
   const svgSibling = isDrawioSource(normalized)
@@ -71,6 +79,7 @@ export function Drawio({ src, title, caption, alt }: DrawioProps) {
           viewerUrl={viewerUrl}
           drawioUrl={absoluteUrl}
           title={title}
+          frameLabel={labels.drawioDiagram}
         />
       </DiagramFigure>
     );

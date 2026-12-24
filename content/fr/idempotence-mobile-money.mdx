@@ -18,7 +18,7 @@ cover: /images/articles/idempotence-mobile-money.jpg
 topic: payments
 ---
 
-Un client paie 45 000 FCFA avec Wave. Votre serveur reçoit le webhook, crédite le compte et déclenche la livraison. Trente secondes plus tard, le même webhook revient. Si votre code ne fait pas la différence, vous avez livré deux fois une commande payée une seule fois. C'est la même famille d'incident que [la tempête de retries](/fr/articles/retry-storm-double-payout) : le réseau répète, l'effet métier ne doit se produire qu'une fois.
+Un client paie 45 000 FCFA avec Wave. Votre serveur reçoit le webhook, crédite le compte et déclenche la livraison. Trente secondes plus tard, le même webhook revient. Si votre code ne fait pas la différence, vous avez livré deux fois une commande payée une seule fois. C'est la même famille d'incidents que [la tempête de retries](/fr/articles/retry-storm-double-payout) : le réseau répète, l'effet métier ne doit se produire qu'une fois.
 
 Ce n'est pas un bug du fournisseur, c'est le contrat. Wave dit noir sur blanc qu'un événement peut être manqué, livré plus d'une fois ou arriver dans le désordre. Orange Money, de son côté, vous oblige à jongler entre une redirection navigateur et une notification serveur pour le même paiement.
 
@@ -28,12 +28,12 @@ Cet article explique d'où viennent les doublons, puis comment construire trois 
 
 Un webhook est un appel HTTP entre deux systèmes qui ne partagent ni horloge ni transaction. Le fournisseur ne sait qu'une chose : a-t-il reçu un 2xx à temps ? Sinon, il réessaie. Toutes les causes de doublons découlent de ce principe.
 
-Côté Wave, la [documentation des webhooks](https://docs.wave.com/webhook) fixe les règles : réponse attendue en 5 secondes, nouvelles tentatives pendant 3 jours tant qu'aucun 2xx n'arrive, et chaque événement porte un `id` unique. Orange Money Web Payment combine une redirection vers `return_url` et une notification serveur sur `notif_url`, puis exige de vérifier le statut via l'API avec le `pay_token`.
+Côté Wave, la [documentation des webhooks](https://docs.wave.com/webhook) fixe les règles : réponse attendue en 5 secondes, nouvelles tentatives pendant 3 jours tant qu'aucun 2xx n'arrive, et chaque événement porte un `id` unique. Orange Money Web Payment combine une redirection vers `return_url` et une notification serveur sur `notif_url`, puis impose en pratique de vérifier le statut via l'API avec le `pay_token` (après avoir vérifié que le `notif_token` de la notification correspond à celui reçu à la création).
 
 | Scénario                              | Ce qui se passe                                                                                                                 | Résultat sans protection                        |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Handler trop lent                     | Vous écrivez en base, appelez l'ERP, envoyez un SMS : 7 secondes. Wave considère l'envoi en échec.                              | Même événement retraité au prochain essai       |
-| Réponse perdue                        | Votre 200 part, mais la connexion tombe (load balancer, coupure réseau).                                                        | Le fournisseur réessaie un paiement déjà traité |
+| Gestionnaire trop lent                | Vous écrivez en base, appelez l'ERP, envoyez un SMS : 7 secondes. Wave considère l'envoi en échec.                              | Même événement retraité au prochain essai       |
+| Réponse perdue                        | Votre 200 part, mais la connexion tombe (répartiteur de charge, coupure réseau).                                                | Le fournisseur réessaie un paiement déjà traité |
 | Erreur après l'effet                  | La commande est validée, puis une exception renvoie un 500.                                                                     | Effet appliqué, puis réappliqué                 |
 | Plusieurs événements pour un paiement | Wave peut envoyer plusieurs `checkout.session.payment_failed` avant un `checkout.session.completed`, dans un ordre non garanti. | Un échec tardif écrase un succès                |
 | Plusieurs canaux                      | Redirection `return_url`, notification serveur et votre propre polling arrivent tous à « marquer payé ».                        | Trois chemins, trois validations                |
@@ -46,18 +46,18 @@ Les cinq premières lignes sont des doublons entrants. La sixième est un doublo
 
 Une seule clé d'idempotence ne suffit pas. Il en faut une par frontière, chacune avec sa propre clé et sa propre garantie.
 
-**1. Entrée : dédupliquer l'événement.** La clé est l'identifiant d'événement du fournisseur (`id` chez Wave). On l'enregistre avec une contrainte `UNIQUE` avant tout traitement. Un second envoi du même événement est accusé en 200 et ignoré. Cette barrière arrête les retries purs, mais pas deux événements différents qui décrivent le même paiement.
+**1. Entrée : dédupliquer l'événement.** La clé est l'identifiant d'événement du fournisseur (`id` chez Wave). On l'enregistre avec une contrainte `UNIQUE` avant tout traitement. Un second envoi du même événement est acquitté par un 200 et ignoré. Cette barrière arrête les retries purs, mais pas deux événements différents qui décrivent le même paiement.
 
 **2. Métier : rendre la transition d'état idempotente.** La clé est l'identifiant du paiement chez le fournisseur (`transaction_id` ou l'`id` de session chez Wave, `pay_token` ou `txnid` chez Orange Money). Le paiement passe par une machine d'états, et seule la transition `PENDING → SUCCEEDED` déclenche la livraison. Un deuxième signal de succès, qu'il vienne du webhook, de la redirection ou du polling, trouve l'état déjà à `SUCCEEDED` et ne fait rien.
 
-**3. Sortie : ne jamais créer deux paiements pour une commande.** La clé est votre référence interne, transmise comme `client_reference` (Wave) ou `order_id` (Orange Money). Avant de créer une session, on cherche une session ouverte pour cette commande et on la réutilise. La [documentation Checkout de Wave](https://docs.wave.com/checkout) ne mentionne pas d'en-tête d'idempotence à la création : la garantie doit donc venir de votre côté.
+**3. Sortie : ne jamais créer deux paiements pour une commande.** La clé est votre référence interne, transmise comme `client_reference` (Wave) ou `order_id` (Orange Money). Avant d'appeler le fournisseur, on insère la ligne `PENDING` de cette commande (avec `provider_payment_id` encore à `NULL`) sous un index unique partiel. Seule la requête qui remporte l'insertion appelle Wave, puis enregistre l'id de session ; la perdante réutilise la session existante. Appeler Wave d'abord et insérer ensuite laisse la place à deux sessions Wave. La [documentation Checkout de Wave](https://docs.wave.com/checkout) ne mentionne pas d'en-tête d'idempotence à la création : la garantie doit donc venir de votre côté.
 
-La règle qui relie les trois : **le webhook est un signal, pas une source de vérité**. Il dit « quelque chose a changé, va vérifier ». La vérité, c'est l'API de statut du fournisseur — le même écart que dans [le callback qui a dit `SUCCESS`](/fr/articles/when-success-is-not-settled) — et chez Orange Money cette vérification est obligatoire.
+La règle qui relie les trois : **le webhook est un signal, pas une source de vérité**. Il dit « quelque chose a changé, va vérifier ». La vérité, c'est l'API de statut du fournisseur — le même écart que dans [le callback qui a dit `SUCCESS`](/fr/articles/when-success-is-not-settled) — et chez Orange Money cette vérification est indispensable en pratique, après contrôle du `notif_token` de la notification.
 
 ```mermaid
 flowchart TD
   webhook["Webhook"] --> signal["Signal"]
-  recon["Job de reconciliation"] --> signal
+  recon["Job de réconciliation"] --> signal
   signal --> statusApi["API de statut"]
   statusApi --> transition["Transition conditionnelle"]
   transition -->|"1 ligne"| outbox["Outbox PaymentSucceeded"]
@@ -104,7 +104,7 @@ CREATE UNIQUE INDEX one_live_payment_per_order
   WHERE status IN ('PENDING', 'SUCCEEDED');
 ```
 
-L'index partiel est la barrière de sortie. Un double clic qui tente de créer une seconde tentative `PENDING` pour la même commande échoue à l'insertion. Le code attrape l'erreur et renvoie la session existante.
+L'index partiel est la barrière de sortie. L'ordre compte : on insère d'abord la ligne `PENDING`, avec `provider_payment_id` à `NULL`, puis on appelle Wave, puis on enregistre l'id de session. Un double clic qui tente de créer une seconde tentative `PENDING` pour la même commande échoue à l'insertion, avant tout appel à Wave. Le code attrape l'erreur et renvoie la session existante.
 
 ### La transition conditionnelle
 
@@ -114,22 +114,27 @@ UPDATE payments
  WHERE provider = :provider
    AND provider_payment_id = :providerPaymentId
    AND status = 'PENDING'
+   AND amount_xof = :confirmedAmount      -- montant confirmé par l'API de statut
+   AND :confirmedCurrency = 'XOF'         -- devise confirmée par l'API de statut
 RETURNING id, order_ref, amount_xof;
 ```
 
-Une ligne retournée : c'est la première fois, on insère dans la même transaction un événement `PaymentSucceeded` dans une table outbox, qui déclenchera livraison, facture et SMS. Zéro ligne : quelqu'un est passé avant, on ne fait rien. Un échec tardif ne peut pas écraser un succès, puisque seul `PENDING` est accepté en entrée.
+Une ligne retournée : c'est la première fois, on insère dans la même transaction un événement `PaymentSucceeded` dans une table outbox, qui déclenchera livraison, facture et SMS. Zéro ligne : quelqu'un est passé avant, on ne fait rien. Un échec tardif ne peut pas écraser un succès, puisque seul `PENDING` est accepté en entrée. Le revers : un succès confirmé après `EXPIRED` ou `FAILED`, ou avec un montant différent, retourne aussi zéro ligne. Ne l'ignorez pas en silence : envoyez-le vers une alerte pour revue manuelle, car le client a peut-être été débité.
 
 Attention à un piège propre à Wave : `checkout.session.payment_failed` ne signifie pas que la session est morte. Le client peut réessayer et finir par payer. Cet événement se journalise, il ne fait pas passer le paiement à `FAILED`. Seule l'expiration de la session (30 minutes par défaut) le fait.
 
-### Le handler : accuser vite, traiter après
+### Le handler : accuser réception vite, traiter après
 
 ```java
 @PostMapping("/webhooks/wave")
 public ResponseEntity<Void> onWaveEvent(
-        @RequestHeader("Wave-Signature") String signature,
+        @RequestHeader(value = "Wave-Signature", required = false) String signature,
         @RequestBody String rawBody) {           // corps brut, jamais re-sérialisé
 
-    if (!signatures.isValid(signature, rawBody, Duration.ofMinutes(5))) {
+    // Suppose le mode « signing secret » de Wave (HMAC-SHA256 dans Wave-Signature).
+    // isValid compare les HMAC en temps constant avec MessageDigest.isEqual.
+    if (signature == null
+            || !signatures.isValid(signature, rawBody, Duration.ofMinutes(5))) {
         return ResponseEntity.status(401).build();
     }
     WaveEvent event = json.read(rawBody, WaveEvent.class);
@@ -145,7 +150,7 @@ public ResponseEntity<Void> onWaveEvent(
 }
 ```
 
-Le handler ne fait que vérifier, enregistrer et répondre, bien en dessous des 5 secondes. Un worker lit ensuite les événements où `processed_at IS NULL`, interroge l'API de statut du fournisseur, applique la transition conditionnelle, puis renseigne `processed_at`. S'il plante entre-temps, l'événement reste à traiter et sera repris : aucun effet n'est perdu, aucun n'est doublé.
+Le handler ne fait que vérifier, enregistrer et répondre, bien en dessous des 5 secondes. Un worker lit ensuite les événements où `processed_at IS NULL`, interroge l'API de statut du fournisseur, applique la transition conditionnelle, puis renseigne `processed_at`. La transition, l'insertion dans l'outbox et `processed_at` sont écrits dans une seule transaction. Si le worker plante avant le commit, rien n'est écrit et l'événement sera repris. Le relais de l'outbox, lui, livre au moins une fois : les consommateurs de la livraison dédupliquent sur l'id du paiement. Avec les deux, aucun effet n'est perdu, aucun n'est doublé.
 
 ## La réconciliation, le filet qui rattrape tout le reste
 
@@ -153,15 +158,15 @@ L'idempotence protège contre les doublons. Elle ne protège pas contre l'absenc
 
 **Réconciliation courte, toutes les 5 à 10 minutes.** Un job sélectionne les paiements `PENDING` créés il y a plus de quelques minutes et interroge l'API de statut pour chacun : `GET /v1/checkout/sessions/{id}` chez Wave, l'appel de statut avec le `pay_token` chez Orange Money. Il applique exactement la même transition conditionnelle que le worker. Les deux chemins peuvent donc s'exécuter en parallèle sans risque : le premier qui arrive gagne, le second ne trouve plus de `PENDING`.
 
-**Réconciliation longue, une fois par jour.** On compare votre table `payments` au relevé du portefeuille marchand de la veille, exporté ou lu par API. Trois écarts sont possibles :
+**Réconciliation longue, une fois par jour.** Comparez votre table `payments` au relevé du portefeuille marchand de la veille, exporté ou lu par API. Trois écarts sont possibles :
 
-- **Payé chez le fournisseur, `PENDING` ou absent chez vous** : un webhook et le polling ont tous deux échoué. On applique la transition, puis on alerte.
-- **`SUCCEEDED` chez vous, absent du relevé** : c'est le cas grave. Soit un bug, soit un webhook forgé qui a passé la vérification. On gèle la livraison et on enquête.
+- **Payé chez le fournisseur, `PENDING` ou absent chez vous** : le webhook et le polling ont tous deux échoué. On applique la transition, puis on alerte.
+- **`SUCCEEDED` chez vous, absent du relevé** : c'est le cas grave. Soit un bug dans la correspondance des statuts, soit une modification manuelle en base, soit un décalage de date d'arrêté du relevé (un paiement autour de minuit). On gèle la livraison et on enquête.
 - **Montant différent** : on compare toujours `amount_xof` au montant confirmé par l'API, jamais à celui du webhook ou de l'URL de retour.
 
-C'est là qu'un ledger en partie double montre sa valeur. Si chaque encaissement confirmé génère une écriture (débit portefeuille Wave, crédit compte client), le solde du compte « portefeuille Wave » doit égaler, au franc près, le solde réel du portefeuille. Tout écart est un incident, visible en une requête.
+C'est là qu'un ledger en partie double montre sa valeur. Si chaque encaissement confirmé génère une écriture (débit portefeuille Wave, crédit créance ou produit de la commande), et les frais Wave la leur (débit charge de frais, crédit portefeuille Wave) puisque le montant est brut de frais, le solde du compte « portefeuille Wave » doit égaler, au franc près, le solde réel du portefeuille. Tout écart est un incident, visible en une requête.
 
-## Checklist avant la mise en production
+## Liste de contrôle avant la mise en production
 
 - [ ] Signature vérifiée sur le corps brut, horodatage refusé au-delà de 5 minutes, plusieurs secrets acceptés pendant une rotation
 - [ ] Table `webhook_events` avec clé primaire `(provider, event_id)` et `ON CONFLICT DO NOTHING`

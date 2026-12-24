@@ -1,10 +1,11 @@
 {
   "meta": {
-    "title": "SAIFCORE Blog — Paiements, Architecture Backend & FinTech",
+    "title": "SAIFCORE Blog — Paiements, architecture backend & fintech",
     "description": "Guides d'architecture, ADR et analyses d'ingénierie sur les rails de paiement, backends distribués et plateformes fintech résilientes."
   },
   "common": {
-    "skipToContent": "Aller au contenu"
+    "skipToContent": "Aller au contenu",
+    "breadcrumb": "Fil d'Ariane"
   },
   "theme": {
     "toggle": "Thème",
@@ -23,33 +24,39 @@
     "close": "Fermer",
     "home": "Accueil",
     "tagline": "Paiements & backends",
-    "subscribe": "S'inscrire",
+    "subscribe": "S'abonner",
     "portfolio": "Portfolio",
     "language": "Langue",
     "localeEn": "English",
     "localeFr": "Français",
     "localeShortEn": "EN",
-    "localeShortFr": "FR",
-    "bookCall": "Réserver un appel"
+    "localeShortFr": "FR"
   },
   "home": {
     "metaTitle": "Articles & Analyses | SAIFCORE Blog",
-    "metaDescription": "Articles d'ingénierie approfondis sur paiements, architecture backend et systèmes financiers — distillés de lancements fintech réels.",
-    "title": "Articles & Insights",
+    "metaDescription": "Articles d'ingénierie approfondis sur les paiements, l'architecture backend et les systèmes financiers — tirés de lancements fintech réels.",
+    "title": "Articles & analyses",
     "subtitle": "Guides d'architecture, ADR et techniques pratiques issus de la conception de rails de paiement, backends distribués et plateformes résilientes en Afrique et au-delà.",
     "masthead": "J'écris la décision, puis le système qui doit lui survivre.",
     "dek": "Rails de paiement, ledgers, et les backends qui doivent rester debout.",
-    "readLead": "Lire le texte",
     "startHere": "Commencer ici",
     "index": "Tous les textes",
-    "seriesProgress": "{published} sur {planned} publiés",
-    "portfolioCta": "Voir le portfolio",
-    "portfolioHint": "Études de cas, services et expérience sur saifcore.tech",
     "allTopics": "Tous les sujets",
     "empty": "Rien dans ce sujet pour l'instant.",
     "showing": "{shown} sur {total}",
     "loadMore": "Voir la suite",
-    "edition": "Édition"
+    "edition": "Édition",
+    "eyebrow": "Journal d'ingénierie · Paiements & backends",
+    "browseTopics": "Parcourir les sujets",
+    "authorName": "Saïfoulaye Diallo",
+    "authorRole": "Architecte paiements & backend",
+    "statEssays": "{count, plural, one {texte} other {textes}}",
+    "statTopics": "{count, plural, one {sujet} other {sujets}}",
+    "statSeries": "{count, plural, one {série} other {séries}}",
+    "latest": "Derniers textes",
+    "browseByTopic": "Parcourir par sujet",
+    "bandTitle": "Recevez le prochain texte par e-mail",
+    "bandBody": "Incidents, ADR, et les décisions de conception derrière des systèmes de paiement qui doivent rester exacts. Sans bruit, désinscription à tout moment."
   },
   "articles": {
     "readArticle": "Lire l'article",
@@ -58,9 +65,9 @@
     "backToArticles": "← Tous les articles",
     "published": "Publié",
     "kinds": {
-      "writing": "Insight",
+      "writing": "Analyse",
       "code": "Exemple de code",
-      "design": "Rationale design",
+      "design": "Note de design",
       "adr": "Décision d'architecture",
       "document": "Document de référence",
       "reflection": "Réflexion"
@@ -70,7 +77,7 @@
     "adrDecision": "Décision finale",
     "adrConsequences": "Arbitrages & conséquences",
     "endCtaTitle": "Vous voulez appliquer cela sur votre plateforme ?",
-    "endCtaSubtitle": "Décrivez votre paysage technique et vos contraintes — je vous donnerai un avis direct s'il y a un fit technique.",
+    "endCtaSubtitle": "Décrivez votre paysage technique et vos contraintes — je vous donnerai un avis direct s'il y a une adéquation technique.",
     "endCtaButton": "Prendre contact",
     "endCtaPortfolio": "Voir le portfolio",
     "minutes": "{count, plural, one {# min} other {# min}}",
@@ -88,19 +95,27 @@
     "bylineIn": "dans",
     "previous": "Précédent",
     "next": "Suivant",
-    "subscribeClose": "Le prochain texte"
+    "subscribeClose": "Le prochain texte",
+    "moreEssays": "Autres textes"
+  },
+  "share": {
+    "label": "Partager",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "linkedin": "Partager sur LinkedIn",
+    "x": "Partager sur X",
+    "native": "Partager…"
   },
   "unpublished": {
     "badge": "Bientôt",
     "kicker": "Pas encore publié",
-    "body": "Ce texte est encore en cours. Même URL le jour de la publication — rien à re-marquer.",
+    "body": "Ce texte est encore en cours. Il gardera la même URL une fois publié — pas besoin de changer vos favoris.",
     "readPublished": "En attendant, ceux-ci sont en ligne"
   },
   "footer": {
-    "tagline": "Guides d'architecture et analyses d'ingénierie sur paiements, fintech et backends enterprise.",
-    "subscribeTitle": "S'inscrire",
+    "tagline": "Guides d'architecture et analyses d'ingénierie sur les paiements, la fintech et les backends d'entreprise.",
+    "subscribeTitle": "S'abonner",
     "rights": "© {year} Saïfoulaye DIALLO · SAIFCORE Blog",
-    "exploreLabel": "Explorer",
     "connectLabel": "Restons en contact",
     "articles": "Articles",
     "portfolio": "Portfolio",
@@ -111,7 +126,9 @@
     "topics": "Sujets",
     "series": "Séries",
     "about": "À propos",
-    "author": "Auteur"
+    "feeds": "Flux",
+    "subscribeHeadline": "Un texte par mois sur les systèmes qui déplacent de l'argent.",
+    "colophon": "Écrit à Dakar · Construit avec Next.js"
   },
   "topics": {
     "metaTitle": "Sujets",
@@ -144,7 +161,7 @@
       },
       "architecture": {
         "title": "Architecture",
-        "description": "Frontières, revues, et décisions qui tiennent au rail suivant."
+        "description": "Frontières, revues, et décisions qui survivent au rail suivant."
       },
       "ai-agents": {
         "title": "Agents IA",
@@ -164,6 +181,9 @@
     "kicker": "{count} parties",
     "partLabel": "Partie {part}",
     "draft": "En brouillon",
+    "progress": "{published} sur {parts} parties publiées",
+    "followTitle": "Suivre la série",
+    "followBody": "Les nouvelles parties arrivent avec le texte mensuel. Inscrivez-vous pour recevoir la suivante.",
     "items": {
       "payment-states-that-lie": {
         "title": "Les états de paiement qui mentent",
@@ -173,9 +193,9 @@
   },
   "subscribe": {
     "email": "E-mail",
-    "submit": "S'inscrire",
+    "submit": "S'abonner",
     "hint": "Un texte par mois. L'édition suit la langue choisie.",
-    "invalid": "Cette adresse ne sera pas livrée.",
+    "invalid": "Cette adresse ne peut pas recevoir d'e-mails.",
     "unavailable": "La liste n'accepte pas d'adresse pour le moment.",
     "successTitle": "Enregistré",
     "successBody": "{email} est sur la liste. Statut : <settled>settled</settled>.",
@@ -191,7 +211,8 @@
     "empty": "Aucun résultat pour « {query} »",
     "hint": "Essayez un sujet, ou un mot du titre.",
     "navigate": "déplacer",
-    "open": "ouvrir"
+    "open": "ouvrir",
+    "close": "Fermer la recherche"
   },
   "notFound": {
     "method": "GET",
@@ -211,7 +232,7 @@
     "portfolio": "Portfolio",
     "linkedin": "LinkedIn",
     "github": "GitHub",
-    "place": "Dakar · remote",
+    "place": "Dakar · à distance",
     "focus": "Là où le travail se pose",
     "focusItems": {
       "rails": {
@@ -233,6 +254,6 @@
     },
     "selected": "Textes choisis",
     "contact": "Un système concret",
-    "contactBody": "Apportez le rail, la panne et la contrainte. S'il y a un fit technique, la réponse est directe."
+    "contactBody": "Apportez le rail, la panne et la contrainte. S'il y a une adéquation technique, la réponse est directe."
   }
 }

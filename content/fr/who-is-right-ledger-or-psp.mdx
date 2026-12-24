@@ -1,7 +1,7 @@
 ---
 title: Votre paiement a réussi. Le PSP dit qu'il a échoué. Qui a raison ?
 excerpt: >-
-  Ledger SUCCESS. PSP FAILED. Le client dit qu'il a été débité. La source de
+  Écriture au ledger. PSP FAILED. Le client dit qu'il a été débité. La source de
   vérité n'est pas un système — c'est un invariant métier.
 kind: writing
 publishedAt: "2026-09-07"
@@ -35,7 +35,7 @@ Lundi 09:40. Paiement `PAY-77219` : **42 500 XOF**, Orange Money. La finance ouv
 
 | Qui                   | Ce qu'il voit                           |
 | --------------------- | --------------------------------------- |
-| **Ledger**            | Posté `SUCCESS` vendredi 16:51          |
+| **Ledger**            | Écriture enregistrée vendredi 16:51     |
 | **API de statut PSP** | `FAILED` ce matin                       |
 | **Client**            | WhatsApp : le portefeuille a été débité |
 
@@ -45,15 +45,15 @@ Trois signaux. Trois propriétaires. Pas de panne. Le support veut un seul syst�
 
 Choisir un gagnant. Laisser le job de rapprochement écraser les autres.
 
-**Le PSP a toujours raison.** Le worker patche le ledger en `FAILED`. L'écriture de vendredi disparaît. Le débit client n'a plus de ligne. L'audit demande pourquoi 42 500 XOF se sont évaporés entre vendredi et lundi. Personne ne peut rejouer le fait d'origine.
+**Le PSP a toujours raison.** Le worker corrige le ledger en `FAILED`. L'écriture de vendredi disparaît. Le débit client n'a plus de ligne. L'audit demande pourquoi 42 500 XOF se sont évaporés entre vendredi et lundi. Personne ne peut rejouer le fait d'origine.
 
-**Le ledger a toujours raison.** Le worker ignore le PSP. Le débit reste inexpliqué. Personne ne rembourse. Le fichier de settlement ne matche jamais. La finance le trouve dans un tableur, pas dans un dossier.
+**Le ledger a toujours raison.** Le worker ignore le PSP. Le débit reste inexpliqué. Personne ne rembourse. Le fichier de settlement ne concorde jamais. La finance le trouve dans un tableur, pas dans un dossier.
 
 Dans les deux cas, le rapprochement devient un **troisième rédacteur de l'histoire financière**. [L'ADR du ledger](/fr/articles/adr-double-entry-ledger-payments) dit que le journal est source de vérité pour **ce que vous avez posté**. Il ne dit pas qu'il l'est pour **ce que le rail a fait**.
 
 ## Options
 
-- **A** — Le PSP / acquéreur est la seule source de vérité. Le rapprochement patche le ledger depuis le provider.
+- **A** — Le PSP / acquéreur est la seule source de vérité. Le rapprochement corrige le ledger depuis le provider.
 - **B** — Le ledger est la seule source de vérité. Le PSP est un tuyau. Les écarts sont du bruit.
 - **C** — Séparer les vérités. Le ledger possède les **faits financiers internes**. Le PSP possède la **preuve d'exécution externe**. Le rapprochement **compare et classifie**. Il applique des règles de résolution explicites. Il n'écrase jamais en silence.
 
@@ -84,9 +84,9 @@ Le worker ne « met pas à jour le statut ». Il enchaîne **Fetch → Compare �
 
 L'écriture de vendredi contre le statut de lundi :
 
-| Ledger interne | PSP      | Classification            | Résolution                         |
-| -------------- | -------- | ------------------------- | ---------------------------------- |
-| `SUCCESS`      | `FAILED` | `PAYMENT_STATUS_MISMATCH` | Ne pas écraser. Ouvrir un dossier. |
+| Ledger interne  | PSP      | Classification            | Résolution                         |
+| --------------- | -------- | ------------------------- | ---------------------------------- |
+| Écriture postée | `FAILED` | `PAYMENT_STATUS_MISMATCH` | Ne pas écraser. Ouvrir un dossier. |
 
 Qui possède quoi :
 
@@ -97,7 +97,7 @@ Qui possède quoi :
 | PSP              | Preuve d'exécution externe  | Vos livres                               |
 | Rapprochement    | Écarts, orphelins, dossiers | Inventer ou réécrire l'argent en silence |
 
-Qui déclenche un remboursement ? Une **règle de résolution**, pas un WhatsApp et pas un overwrite de statut. Un remboursement est un nouvel événement financier — append-only, clé, auditable — la même discipline que [la tempête de retries](/fr/articles/retry-storm-double-payout).
+Qui déclenche un remboursement ? Une **règle de résolution**, pas un WhatsApp et pas un écrasement de statut. Un remboursement est un nouvel événement financier — append-only, clé, auditable — la même discipline que [la tempête de retries](/fr/articles/retry-storm-double-payout).
 
 Comment rapprocher :
 
@@ -115,7 +115,7 @@ Comment rapprocher :
 
 ## Scénario de panne
 
-Lundi 09:40, le worker ne patche pas `PAY-77219`. Il ouvre `PAYMENT_STATUS_MISMATCH`. Le support a encore un ticket vert. La finance a encore une ligne qui ne matche pas. L'ingénierie a un dossier, pas un vendredi réécrit.
+Lundi 09:40, le worker ne corrige pas `PAY-77219`. Il ouvre `PAYMENT_STATUS_MISMATCH`. Le support a encore un ticket vert. La finance a encore une ligne qui ne concorde pas. L'ingénierie a un dossier, pas un vendredi réécrit.
 
 | Pression                         | Ce que fait le système                                                                                |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------- |

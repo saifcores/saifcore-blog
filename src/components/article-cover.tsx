@@ -22,11 +22,11 @@ export function ArticleCover({
 }: Props) {
   const { dark, light } = getArticleCoverVariants(slug, cover);
   const sizes = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 640px";
-  const frame = flush ? "" : "rounded-2xl border border-[var(--border-subtle)]";
+  const frame = flush ? "" : "rounded-2xl border border-[var(--line)]";
 
   return (
     <div
-      className={`relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg-code)] ${frame} ${className}`}
+      className={`relative aspect-[16/9] w-full overflow-hidden bg-[var(--code)] ${frame} ${className}`}
     >
       <Image
         src={dark}

@@ -2,7 +2,7 @@
 title: Patterns d'intégration mobile money pour la fintech africaine
 excerpt: >-
   Pièges de callback, vérification HMAC et jobs de réconciliation — pour que
-  SUCCESS ne prétende jamais être settled.
+  SUCCESS ne prétende jamais être réglé.
 kind: code
 publishedAt: "2025-03-18"
 tags:
@@ -23,14 +23,14 @@ Un statut provider n'est pas un statut métier. C'est un événement à interpr�
 
 Les rails mobile money en Afrique de l'Ouest ne sont pas uniformes. Ils ne partagent ni dictionnaire, ni fenêtre de settlement, ni comportement de retry. Votre domaine, si.
 
-## Trois faits, pas trois traductions
+## Quatre faits, pas quatre traductions
 
 Ce ne sont pas des libellés du même moment :
 
 **ACK** — le rail a reçu ou accepté la demande.
 **CAPTURED** — la valeur a effectivement bougé : débit ou crédit.
 **SETTLED** — la finance reconnaît la ligne dans le règlement ou le rapprochement.
-**FAILED** même si un callback antérieur annonçait un succès.
+**FAILED** — le mouvement n'a pas eu lieu, même si un callback antérieur annonçait un succès. Une fois CAPTURED, un intent ne passe en FAILED que via un événement explicite d'annulation (reversal).
 
 Exposez ACK ou CAPTURED à l'utilisateur. Écrivez au ledger à CAPTURED ou à SETTLED — **une seule politique, formellement documentée**. Mélangez les deux, et le fichier de settlement ne collera pas à l'application.
 
@@ -53,6 +53,7 @@ flowchart LR
   Ack --> Captured["CAPTURED"]
   Captured --> Settled["SETTLED"]
   Ack --> Failed["FAILED"]
+  Captured -->|"reversal explicite"| Failed
   Sent --> Recon["Recon poll"]
   Recon --> Ack
   Recon --> Captured
@@ -63,43 +64,50 @@ flowchart LR
 
 Chaque rail a un adapter. L'adapter possède le contrat de ce rail. Le handler ne lit jamais `SUCCESS`.
 
-<CodeBlock title="Handler de callback — vérifier, interpréter, transitionner">{`public enum InternalPaymentState {
+<CodeBlock title="Handler de callback — vérifier, interpréter, passer à l'état suivant">{`public enum InternalPaymentState {
   INITIATED, SENT, ACK, CAPTURED, SETTLED, FAILED, EXPIRED
 }
 
+// Repository : SELECT ... FOR UPDATE, les callbacks concurrents se sérialisent par intent
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("select p from PaymentIntent p where p.providerRef = :ref")
+Optional<PaymentIntent> findByProviderRefForUpdate(@Param("ref") String ref);
+
 @Transactional
-public PaymentIntent handleCallback(CallbackPayload payload) {
-verifyHmac(payload);
+public PaymentIntent handleCallback(Rail rail, byte[] rawBody, String signatureHeader) {
+  // Vérifier les octets exacts reçus, avant tout parsing
+  verifyHmac(rawBody, signatureHeader);
+  CallbackPayload payload = adapterFor(rail).parse(rawBody);
 
-PaymentIntent intent = repository
-.findByProviderRef(payload.getReference())
-.orElseThrow(() -> new UnknownReferenceException(payload.getReference()));
+  PaymentIntent intent = repository
+      .findByProviderRefForUpdate(payload.getReference())
+      .orElseThrow(() -> new UnknownReferenceException(payload.getReference()));
 
-if (!intent.canAdvance()) {
-auditLog.duplicateOrStale(intent, payload);
-return intent; // persister le body brut ; ne jamais reculer
-}
+  // Persister le body brut d'abord : doublons et événements périmés sont aussi des preuves
+  auditLog.recordRaw(intent, rawBody);
 
-Fact fact = adapterFor(payload.getRail()).interpret(payload);
-switch (fact) {
-case ACK -> intent.transition(ACK);
-case CAPTURED -> intent.transition(CAPTURED);
-case SETTLED -> intent.transition(SETTLED);
-case FAILED -> intent.transition(FAILED);
-case UNKNOWN -> auditLog.unknown(payload); // recon pollera
-}
+  Fact fact = adapterFor(rail).interpret(payload);
+  if (fact == Fact.UNKNOWN) {
+    return intent; // la recon interrogera le provider
+  }
 
-auditLog.record(intent, payload.getRawBody());
-return repository.save(intent);
+  // Monotone : CAPTURED ne redevient jamais ACK
+  if (!intent.canTransitionTo(fact)) {
+    auditLog.duplicateOrStale(intent, fact);
+    return intent;
+  }
+
+  intent.transition(fact.toState());
+  return repository.save(intent);
 }`}</CodeBlock>
 
-`interpret()` est le dictionnaire. Chez un rail, `SUCCESS` est un ACK. Chez un autre, un CAPTURED. Chez un troisième, un état intermédiaire. Le mot n'est pas le moment — l'adapter l'est.
+`interpret()` est le dictionnaire. Sur un rail, `SUCCESS` est un ACK. Sur un autre, un CAPTURED. Sur un troisième, un état intermédiaire. Le mot n'est pas le moment — l'adapter l'est.
 
 Les transitions sont **monotones**. ACK peut devenir CAPTURED ou FAILED. CAPTURED ne redevient pas ACK parce qu'un webhook tardif est arrivé dans le désordre.
 
 <Callout variant="warning">
   Vérifiez la signature du callback contre la clé HMAC du provider avant toute
-  transition. Un SUCCESS spoofé que votre handler copie dans le ledger n'est pas
+  transition. Un SUCCESS falsifié que votre handler copie dans le ledger n'est pas
   un bug de mapping. C'est une attaque.
 </Callout>
 
@@ -107,11 +115,11 @@ Les transitions sont **monotones**. ACK peut devenir CAPTURED ou FAILED. CAPTURE
 
 Le `FAILED` manqué, le webhook qui n'est jamais arrivé, l'API de statut qui dit encore succès alors que le règlement est en attente — rien de tout cela n'est un incident si la recon est un job.
 
-| Cadence             | Périmètre                     | Action                                      |
-| ------------------- | ----------------------------- | ------------------------------------------- |
-| Toutes les 5 min    | Intents actifs au-delà du SLA | Poller l'API de statut                      |
-| Horaire / quotidien | Batch de la veille            | Matcher les lignes du fichier de settlement |
-| File manuelle       | `UNKNOWN` après N polls       | Jamais d'auto-success                       |
+| Cadence             | Périmètre                     | Action                                         |
+| ------------------- | ----------------------------- | ---------------------------------------------- |
+| Toutes les 5 min    | Intents actifs au-delà du SLA | Interroger l'API de statut                     |
+| Horaire / quotidien | Batch de la veille            | Rapprocher les lignes du fichier de settlement |
+| File manuelle       | `UNKNOWN` après N polls       | Jamais d'auto-success                          |
 
 Traitez la divergence comme une **alerte**, pas comme une surprise tableur. Le rapprochement comble un écart. Il ne crée pas de francs.
 

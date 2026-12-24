@@ -1,7 +1,9 @@
 import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { ArrowRight } from "lucide-react";
 import { ArticleCover } from "@/components/article-cover";
+import { PageHeader } from "@/components/page-header";
 import { Link } from "@/i18n/navigation";
 import { SERIES_CATALOG, seriesPosts } from "@/lib/journal";
 import { getPublishedPosts } from "@/lib/posts";
@@ -37,18 +39,18 @@ export default async function SeriesIndexPage({ params }: Props) {
 
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-16 sm:py-24">
-        <h1 className="article-title text-[var(--ink)]">{t("indexTitle")}</h1>
-        <p className="dek mt-4 max-w-2xl text-[var(--ink2)]">{t("indexDek")}</p>
-        <ul className="mt-10 grid gap-6">
+      <PageHeader title={t("indexTitle")} dek={t("indexDek")} />
+      <div className="page-container py-12 sm:py-16">
+        <ul className="grid gap-6">
           {SERIES_CATALOG.map((series) => {
             const parts = seriesPosts(posts, series.slug);
             const latest = parts[parts.length - 1];
+            const percent = Math.round((parts.length / series.draftPart) * 100);
             return (
               <li key={series.slug}>
                 <Link
                   href={`/series/${series.slug}`}
-                  className="grid overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition hover:border-[var(--line2)] lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.15fr)]"
+                  className="group grid overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--surface)] transition-[border-color,box-shadow] duration-300 hover:border-[var(--line2)] hover:shadow-[var(--shadow)] lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.15fr)]"
                 >
                   {latest ? (
                     <ArticleCover
@@ -57,23 +59,44 @@ export default async function SeriesIndexPage({ params }: Props) {
                       title={latest.title}
                       hideLabel
                       flush
+                      className="h-full"
                     />
                   ) : (
-                    <div className="min-h-40 bg-[var(--bg-code)]" />
+                    <div className="min-h-40 bg-[var(--code)]" />
                   )}
-                  <div className="flex flex-col justify-center p-6 sm:p-8">
-                    <p className="font-mono text-[11px] text-[var(--ink3)]">
+                  <div className="flex flex-col justify-center p-6 sm:p-10">
+                    <p className="eyebrow">
                       {t("kicker", { count: series.draftPart })}
                     </p>
-                    <h2 className="mt-2 font-display text-3xl text-[var(--ink)]">
+                    <h2 className="h2 mt-3 text-[var(--ink)] transition-colors group-hover:text-[var(--acc)]">
                       {t(`items.${series.slug}.title`)}
                     </h2>
                     <p className="mt-3 max-w-2xl text-[var(--ink2)]">
                       {t(`items.${series.slug}.description`)}
                     </p>
-                    <p className="mt-4 font-mono text-[11px] text-[var(--acc)]">
-                      {parts.length} / {series.draftPart}
-                    </p>
+                    <div className="mt-6 max-w-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="meta">
+                          {t("progress", {
+                            published: parts.length,
+                            parts: series.draftPart,
+                          })}
+                        </span>
+                        <ArrowRight
+                          className="h-4 w-4 text-[var(--acc)] transition-transform group-hover:translate-x-0.5"
+                          aria-hidden
+                        />
+                      </div>
+                      <div
+                        className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--line)]"
+                        aria-hidden
+                      >
+                        <div
+                          className="h-full rounded-full bg-[var(--acc)]"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </Link>
               </li>

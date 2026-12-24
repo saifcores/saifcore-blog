@@ -2,6 +2,8 @@ import type { Locale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ArrowRight, Layers, Rss } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { SubscribeForm } from "@/components/subscribe-form";
 import { TopicBrowser } from "@/components/topic-browser";
 import { Link } from "@/i18n/navigation";
@@ -54,73 +56,74 @@ export default async function TopicPage({ params }: Props) {
   const parts = series ? seriesPosts(posts, series.slug) : [];
   const prefix = loc === "fr" ? "/fr" : "";
 
+  const topicTitle = t(`items.${topic}.title`);
+
   return (
     <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-      <div className="page-container py-16 sm:py-24">
-        <p className="text-sm text-[var(--ink3)]">
-          <Link href="/topics" className="hover:text-[var(--ink)]">
-            {t("crumb")}
-          </Link>
-          <span> / </span>
-          <span>{t(`items.${topic}.title`)}</span>
-        </p>
-        <h1 className="article-title mt-4 text-[var(--ink)]">
-          {t(`items.${topic}.title`)}
-        </h1>
-        <p className="dek mt-4 max-w-2xl text-[var(--ink2)]">
-          {t(`items.${topic}.description`)}
-        </p>
-        <p className="mt-4 font-mono text-[11px] text-[var(--ink3)]">
-          {t("articles", { count: inTopic.length })}
-          {series ? ` · ${t("oneSeries")}` : ""}
-          {updated ? ` · ${t("updated", { date: formatPostDate(updated, loc) })}` : ""}
-        </p>
+      <PageHeader
+        crumbs={[{ href: "/topics", label: t("crumb") }]}
+        title={topicTitle}
+        dek={t(`items.${topic}.description`)}
+        meta={
+          <>
+            {t("articles", { count: inTopic.length })}
+            {series ? ` · ${t("oneSeries")}` : ""}
+            {updated
+              ? ` · ${t("updated", { date: formatPostDate(updated, loc) })}`
+              : ""}
+          </>
+        }
+      />
 
-        <div className="mt-10">
-          <TopicBrowser
-            topic={topic as TopicId}
-            posts={inTopic}
-            counts={counts}
-            total={posts.length}
-          />
-        </div>
+      <div className="page-container py-10 sm:py-14">
+        <TopicBrowser
+          topic={topic as TopicId}
+          posts={inTopic}
+          counts={counts}
+          total={posts.length}
+        />
 
         {series && (
-          <aside className="mt-12 rounded-2xl border border-[var(--line)] p-6">
-            <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--ink3)] uppercase">
-              {t("seriesInTopic")}
-            </p>
-            <h2 className="mt-2 font-display text-2xl text-[var(--ink)]">
-              {seriesT(`items.${series.slug}.title`)}
-            </h2>
-            <p className="mt-2 text-sm text-[var(--ink2)]">
-              {t("seriesMeta", {
-                parts: series.draftPart,
-                published: parts.length,
-              })}
-            </p>
+          <aside className="mt-14 flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div>
+              <p className="eyebrow inline-flex items-center gap-2">
+                <Layers className="h-3.5 w-3.5" aria-hidden />
+                {t("seriesInTopic")}
+              </p>
+              <h2 className="h2 mt-3 text-[var(--ink)]">
+                {seriesT(`items.${series.slug}.title`)}
+              </h2>
+              <p className="meta mt-2">
+                {t("seriesMeta", {
+                  parts: series.draftPart,
+                  published: parts.length,
+                })}
+              </p>
+            </div>
             <Link
               href={`/series/${series.slug}`}
-              className="mt-4 inline-flex text-sm font-semibold text-[var(--acc)]"
+              className="btn-line h-10 shrink-0 rounded-full px-4 text-sm"
             >
-              {t("readSeries")} →
+              {t("readSeries")}
+              <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </aside>
         )}
 
-        <div className="mt-12 grid gap-6 border-t border-[var(--line)] pt-10 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="mt-14 grid gap-6 rounded-2xl border border-[var(--line)] p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <h2 className="font-display text-2xl text-[var(--ink)]">
-              {t("subscribeTitle", { topic: t(`items.${topic}.title`) })}
+            <h2 className="h2 text-[var(--ink)]">
+              {t("subscribeTitle", { topic: topicTitle })}
             </h2>
-            <div className="mt-4">
+            <div className="mt-5">
               <SubscribeForm id={`topic-${topic}-email`} />
             </div>
           </div>
           <a
             href={`${prefix}/topics/${topic}/feed.xml`}
-            className="text-sm font-medium text-[var(--acc)]"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--acc)]"
           >
+            <Rss className="h-4 w-4" aria-hidden />
             {t("rss")}
           </a>
         </div>

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { useSearch } from "./search-provider";
+import { useShortcutLabel } from "./shortcut-label";
 
 type Props = {
   portfolioUrl: string;
@@ -37,39 +39,33 @@ const LINKS = [
   { href: "/about", key: "about" },
 ] as const;
 
-function SearchIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth="2"
-      className="h-5 w-5"
-      aria-hidden
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-      />
-    </svg>
-  );
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isActive(pathname: string, href: string) {
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function SiteHeader({ portfolioUrl, labels }: Props) {
   const pathname = usePathname();
   const tTheme = useTranslations("theme");
   const { openSearch } = useSearch();
+  const headerRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
   const [progress, setProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const shortcut = useShortcutLabel();
   const onArticle = /^\/articles\/[^/]+$/.test(pathname);
 
   useEffect(() => {
-    if (!onArticle) return;
-
     const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled((was) => (was ? y > 4 : y > 24));
+      if (!onArticle) return;
       const article = document.getElementById("article-body");
       if (!article) {
         setProgress(0);
@@ -80,11 +76,9 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
         article.offsetHeight - window.innerHeight * 0.4,
         1,
       );
-      const value = Math.min(
-        100,
-        Math.max(0, ((window.scrollY - start) / height) * 100),
+      setProgress(
+        Math.min(100, Math.max(0, ((window.scrollY - start) / height) * 100)),
       );
-      setProgress(value);
     };
 
     onScroll();
@@ -101,77 +95,103 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
 
   useEffect(() => {
     if (!menuOpen) return;
+    const header = headerRef.current;
+    const toggle = toggleRef.current;
+    header?.querySelector<HTMLElement>("#mobile-nav a")?.focus();
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuPath(null);
+      if (event.key === "Escape") {
+        setMenuPath(null);
+        toggle?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !header) return;
+      const items = Array.from(
+        header.querySelectorAll<HTMLElement>(FOCUSABLE),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const linkClass = (href: string) => {
-    const active =
-      href === "/"
-        ? pathname === "/"
-        : pathname === href || pathname.startsWith(`${href}/`);
-    return active
-      ? "text-[var(--ink)]"
-      : "text-[var(--ink3)] hover:text-[var(--ink)]";
-  };
+  const elevated = scrolled || menuOpen;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--bg)]">
-      <div className="page-container grid h-[4.5rem] grid-cols-[1fr_auto] items-center gap-3 lg:grid-cols-[auto_1fr_auto]">
+    <header
+      ref={headerRef}
+      className={`sticky top-0 z-50 border-b backdrop-blur-xl backdrop-saturate-150 transition-[border-color,background-color] duration-300 ${
+        elevated
+          ? "border-[var(--line)] bg-[var(--header)]"
+          : "border-transparent bg-[var(--bg)]"
+      }`}
+    >
+      <div
+        className={`page-container grid grid-cols-[1fr_auto] items-center gap-3 transition-[height] duration-300 lg:grid-cols-[auto_1fr_auto] ${
+          scrolled ? "h-14" : "h-[4.5rem]"
+        }`}
+      >
         <Link
           href="/"
-          className="flex min-w-0 items-center gap-2.5 text-[var(--ink)]"
+          className="flex min-w-0 items-center gap-2.5 rounded-lg text-[var(--ink)]"
         >
           <Image
             src="/profile.png"
             alt=""
             width={40}
             height={40}
-            className="h-10 w-10 rounded-md object-cover"
+            className={`rounded-lg object-cover ring-1 ring-[var(--line)] transition-all duration-300 ${
+              scrolled ? "h-8 w-8" : "h-10 w-10"
+            }`}
           />
           <span className="min-w-0 leading-tight">
             <span className="block text-sm font-semibold tracking-tight">
               SAIFCORE
             </span>
-            <span className="block truncate text-[11px] text-[var(--ink3)]">
+            <span className="block truncate font-mono text-[10.5px] tracking-wide text-[var(--ink3)]">
               {labels.tagline}
             </span>
           </span>
         </Link>
 
         <nav
-          className="hidden items-center justify-center gap-4 xl:gap-6 lg:flex"
+          className="hidden items-center justify-center gap-1 lg:flex"
           aria-label={labels.primary}
         >
-          {LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={
-                (
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`)
-                )
-                  ? "page"
-                  : undefined
-              }
-              className={`text-sm font-medium ${linkClass(item.href)}`}
-            >
-              {labels[item.key]}
-            </Link>
-          ))}
+          {LINKS.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative rounded-lg px-3 py-2 text-sm font-medium transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:origin-left after:bg-[var(--acc)] after:transition-transform after:duration-300 ${
+                  active
+                    ? "text-[var(--ink)] after:scale-x-100"
+                    : "text-[var(--ink3)] after:scale-x-0 hover:text-[var(--ink)]"
+                }`}
+              >
+                {labels[item.key]}
+              </Link>
+            );
+          })}
           <a
             href={portfolioUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-medium text-[var(--ink3)] hover:text-[var(--ink)]"
+            className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-[var(--ink3)] transition-colors hover:text-[var(--ink)]"
           >
             {labels.portfolio}
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
           </a>
         </nav>
 
@@ -180,9 +200,16 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
             type="button"
             onClick={() => openSearch()}
             aria-label={labels.search}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink2)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="inline-flex h-9 w-9 items-center justify-center gap-2 rounded-full text-[var(--ink2)] transition-colors hover:bg-[var(--subtle)] hover:text-[var(--ink)] xl:w-auto xl:justify-start xl:border xl:border-[var(--line)] xl:bg-[var(--surface)] xl:pr-1.5 xl:pl-3 xl:hover:border-[var(--line2)]"
           >
-            <SearchIcon />
+            <Search className="h-4 w-4" aria-hidden />
+            <span className="hidden text-sm text-[var(--ink3)] xl:inline">
+              {labels.search}
+            </span>
+            <kbd className="hidden rounded-md border border-[var(--line)] bg-[var(--subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink3)] xl:inline">
+              {shortcut}
+            </kbd>
           </button>
           <div className="hidden lg:block">
             <LocaleSwitcher
@@ -193,44 +220,25 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
           <div className="hidden lg:block" aria-label={tTheme("toggle")}>
             <ThemeToggle />
           </div>
-          <div className="hidden lg:block">
-            <a
-              href="#subscribe"
-              className="btn-accent inline-flex h-9 rounded-full px-4 text-sm"
-            >
-              {labels.subscribe}
-            </a>
-          </div>
+          <a
+            href="#subscribe"
+            className="btn-accent hidden h-9 rounded-full px-4 text-sm lg:inline-flex"
+          >
+            {labels.subscribe}
+          </a>
           <button
+            ref={toggleRef}
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] transition-colors hover:bg-[var(--subtle)] lg:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? labels.close : labels.menu}
             onClick={() => setMenuPath(menuOpen ? null : pathname)}
           >
             {menuOpen ? (
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden
-              >
-                <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
-              </svg>
+              <X className="h-5 w-5" aria-hidden />
             ) : (
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden
-              >
-                <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
+              <Menu className="h-5 w-5" aria-hidden />
             )}
           </button>
         </div>
@@ -240,33 +248,46 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
         <nav
           id="mobile-nav"
           aria-label={labels.primary}
-          className="fixed inset-x-0 bottom-0 top-[4.5rem] z-40 flex flex-col items-center overflow-y-auto bg-[var(--bg)] px-6 py-12 lg:hidden"
+          className="animate-sheet-in absolute inset-x-0 top-full flex h-[calc(100dvh-100%)] flex-col overflow-y-auto border-t border-[var(--line)] bg-[var(--bg)] px-6 pt-8 pb-10 lg:hidden"
         >
-          <ul className="flex flex-col items-center gap-6">
-            {LINKS.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={`text-3xl font-semibold tracking-tight ${linkClass(item.href)}`}
-                >
-                  {labels[item.key]}
-                </Link>
-              </li>
-            ))}
-            <li>
+          <ul className="flex flex-col">
+            {LINKS.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <li key={item.href} className="border-b border-[var(--line)]">
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center justify-between py-4 text-2xl font-semibold tracking-tight ${
+                      active ? "text-[var(--ink)]" : "text-[var(--ink2)]"
+                    }`}
+                  >
+                    {labels[item.key]}
+                    {active ? (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-[var(--acc)]"
+                        aria-hidden
+                      />
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="border-b border-[var(--line)]">
               <a
                 href={portfolioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-3xl font-semibold tracking-tight text-[var(--ink)]"
+                className="flex items-center justify-between py-4 text-2xl font-semibold tracking-tight text-[var(--ink2)]"
               >
                 {labels.portfolio}
+                <ArrowUpRight className="h-5 w-5" aria-hidden />
               </a>
             </li>
           </ul>
           <a
             href="#subscribe"
-            className="btn-accent mt-10 w-full max-w-md rounded-full px-6 py-3 text-lg"
+            className="btn-accent mt-8 w-full rounded-full px-6 py-3 text-base"
             onClick={(event) => {
               event.preventDefault();
               setMenuPath(null);
@@ -280,7 +301,7 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
           >
             {labels.subscribe}
           </a>
-          <div className="mt-8 flex flex-col items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <LocaleSwitcher
               navLabel={labels.language}
               labels={{ en: labels.localeEn, fr: labels.localeFr }}
@@ -292,11 +313,11 @@ export function SiteHeader({ portfolioUrl, labels }: Props) {
 
       {onArticle && (
         <div
-          className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--line)]"
+          className="absolute inset-x-0 -bottom-px h-0.5 bg-transparent"
           aria-hidden
         >
           <div
-            className="h-full bg-[var(--acc)]"
+            className="h-full bg-[var(--acc)] transition-[width] duration-150"
             style={{ width: `${progress}%` }}
           />
         </div>

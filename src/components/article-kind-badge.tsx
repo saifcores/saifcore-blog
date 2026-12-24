@@ -3,7 +3,7 @@ import type { ArticleKind } from "@/lib/types";
 /** Pastel text for dark; darker solid for light (parent `[data-theme]`). */
 const kindClass: Record<ArticleKind, string> = {
   writing:
-    "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 text-[var(--text-muted)]",
+    "border-[var(--line)] bg-[var(--surface)]/80 text-[var(--ink3)]",
   code: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300/95 [[data-theme=light]_&]:text-emerald-700",
   design:
     "border-violet-500/35 bg-violet-500/10 text-violet-200/95 [[data-theme=light]_&]:text-violet-700",

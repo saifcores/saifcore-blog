@@ -18,7 +18,7 @@ cover: /images/articles/idempotence-mobile-money.jpg
 topic: payments
 ---
 
-A customer pays 45,000 FCFA with Wave. Your server receives the webhook, credits the account, and starts fulfillment. Thirty seconds later the same webhook comes back. If your code cannot tell them apart, you have shipped twice an order that was paid once. Same family of incident as [the retry storm](/articles/retry-storm-double-payout): the network repeats, the business effect must happen once.
+A customer pays 45,000 FCFA with Wave. Your server receives the webhook, credits the account, and starts fulfillment. Thirty seconds later the same webhook comes back. If your code cannot tell them apart, you have shipped an order twice for a single payment. Same family of incidents as [the retry storm](/articles/retry-storm-double-payout): the network repeats, the business effect must happen once.
 
 This is not a provider bug. It is the contract. Wave states outright that an event can be missed, delivered more than once, or arrive out of order. Orange Money, for its part, makes you juggle a browser redirect and a server notification for the same payment.
 
@@ -28,7 +28,7 @@ This article explains where the duplicates come from, then how to build three id
 
 A webhook is an HTTP call between two systems that share neither a clock nor a transaction. The provider knows one thing: did it receive a 2xx in time? If not, it retries. Every duplicate follows from that rule.
 
-On the Wave side, the [webhook documentation](https://docs.wave.com/webhook) sets the rules: a response is expected within 5 seconds, retries continue for 3 days until a 2xx arrives, and each event carries a unique `id`. Orange Money Web Payment combines a redirect to `return_url` and a server notification on `notif_url`, then requires you to check status through the API with the `pay_token`.
+On the Wave side, the [webhook documentation](https://docs.wave.com/webhook) sets the rules: a response is expected within 5 seconds, retries continue for 3 days until a 2xx arrives, and each event carries a unique `id`. Orange Money Web Payment combines a redirect to `return_url` and a server notification on `notif_url`, then, in practice, requires you to check status through the API with the `pay_token` (after checking that the notification's `notif_token` matches the one you received at creation).
 
 | Scenario                       | What happens                                                                                                                              | Result without protection                      |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -36,7 +36,7 @@ On the Wave side, the [webhook documentation](https://docs.wave.com/webhook) set
 | Response lost                  | Your 200 leaves, then the connection drops (load balancer, network cut).                                                                  | The provider retries a payment already handled |
 | Error after the effect         | The order is confirmed, then an exception returns a 500.                                                                                  | Effect applied, then applied again             |
 | Several events for one payment | Wave can send several `checkout.session.payment_failed` events before a `checkout.session.completed`, in an order that is not guaranteed. | A late failure overwrites a success            |
-| Several channels               | The `return_url` redirect, the server notification, and your own polling all arrive to "mark paid".                                       | Three paths, three confirmations               |
+| Several channels               | The `return_url` redirect, the server notification, and your own polling all try to mark it paid.                                         | Three paths, three confirmations               |
 | Double click on the client     | The user starts the payment again and the app creates a second session.                                                                   | Two real payments debited                      |
 | Replay                         | A manual resend from the portal, or a captured request played again.                                                                      | Repeated effect, or fraud                      |
 
@@ -50,9 +50,9 @@ One idempotency key is not enough. You need one per boundary, each with its own 
 
 **2. Domain: make the state transition idempotent.** The key is the provider payment id (`transaction_id` or the session `id` at Wave, `pay_token` or `txnid` at Orange Money). The payment moves through a state machine, and only the `PENDING → SUCCEEDED` transition triggers fulfillment. A second success signal — webhook, redirect, or poll — finds the state already `SUCCEEDED` and does nothing.
 
-**3. Egress: never create two payments for one order.** The key is your internal reference, sent as `client_reference` (Wave) or `order_id` (Orange Money). Before creating a session, look for an open session for that order and reuse it. The [Wave Checkout documentation](https://docs.wave.com/checkout) does not mention an idempotency header on creation: the guarantee has to come from your side.
+**3. Egress: never create two payments for one order.** The key is your internal reference, sent as `client_reference` (Wave) or `order_id` (Orange Money). Before calling the provider, insert the `PENDING` row for that order (with `provider_payment_id` still `NULL`) under a partial unique index. Only the request that wins the insert calls Wave, then saves the session id; the loser reuses the existing session. Calling Wave first and inserting afterwards leaves room for two Wave sessions. The [Wave Checkout documentation](https://docs.wave.com/checkout) does not mention an idempotency header on creation: the guarantee has to come from your side.
 
-The rule that ties the three together: **the webhook is a signal, not a source of truth**. It says "something changed, go check." The truth is the provider status API — the same gap as [the callback that said `SUCCESS`](/articles/when-success-is-not-settled) — and at Orange Money that check is mandatory.
+The rule that ties the three together: **the webhook is a signal, not a source of truth**. It says "something changed, go check." The truth is the provider status API — the same gap as [the callback that said `SUCCESS`](/articles/when-success-is-not-settled) — and at Orange Money that check is required in practice, after verifying the notification's `notif_token`.
 
 ```mermaid
 flowchart TD
@@ -104,7 +104,7 @@ CREATE UNIQUE INDEX one_live_payment_per_order
   WHERE status IN ('PENDING', 'SUCCEEDED');
 ```
 
-The partial index is the egress barrier. A double click that tries to insert a second `PENDING` attempt for the same order fails on insert. The code catches the error and returns the existing session.
+The partial index is the egress barrier. The order matters: insert the `PENDING` row first, with `provider_payment_id` at `NULL`, then call Wave, then save the session id. A double click that tries to insert a second `PENDING` attempt for the same order fails on insert, before any call to Wave. The code catches the error and returns the existing session.
 
 ### The conditional transition
 
@@ -114,10 +114,12 @@ UPDATE payments
  WHERE provider = :provider
    AND provider_payment_id = :providerPaymentId
    AND status = 'PENDING'
+   AND amount_xof = :confirmedAmount      -- amount confirmed by the status API
+   AND :confirmedCurrency = 'XOF'         -- currency confirmed by the status API
 RETURNING id, order_ref, amount_xof;
 ```
 
-One row returned: this is the first time. In the same transaction, insert a `PaymentSucceeded` event into an outbox table, which will trigger fulfillment, the invoice, and the SMS. Zero rows: someone got there first, do nothing. A late failure cannot overwrite a success, because only `PENDING` is accepted as the starting state.
+One row returned: this is the first time. In the same transaction, insert a `PaymentSucceeded` event into an outbox table, which will trigger fulfillment, the invoice, and the SMS. Zero rows: someone got there first, do nothing. A late failure cannot overwrite a success, because only `PENDING` is accepted as the starting state. The flip side: a success confirmed after `EXPIRED` or `FAILED`, or with a different amount, also returns zero rows. Do not drop it silently: send it to an alert for manual review, because the customer may have been debited.
 
 Watch a Wave-specific trap: `checkout.session.payment_failed` does not mean the session is dead. The customer can retry and still pay. Log that event. Do not move the payment to `FAILED`. Only session expiry (30 minutes by default) does that.
 
@@ -126,10 +128,13 @@ Watch a Wave-specific trap: `checkout.session.payment_failed` does not mean the 
 ```java
 @PostMapping("/webhooks/wave")
 public ResponseEntity<Void> onWaveEvent(
-        @RequestHeader("Wave-Signature") String signature,
+        @RequestHeader(value = "Wave-Signature", required = false) String signature,
         @RequestBody String rawBody) {           // raw body, never re-serialized
 
-    if (!signatures.isValid(signature, rawBody, Duration.ofMinutes(5))) {
+    // Assumes Wave's signing-secret mode (HMAC-SHA256 in Wave-Signature).
+    // isValid compares HMACs in constant time with MessageDigest.isEqual.
+    if (signature == null
+            || !signatures.isValid(signature, rawBody, Duration.ofMinutes(5))) {
         return ResponseEntity.status(401).build();
     }
     WaveEvent event = json.read(rawBody, WaveEvent.class);
@@ -145,7 +150,7 @@ public ResponseEntity<Void> onWaveEvent(
 }
 ```
 
-The handler only verifies, stores, and responds, well under 5 seconds. A worker then reads events where `processed_at IS NULL`, calls the provider status API, applies the conditional transition, and sets `processed_at`. If it crashes in between, the event stays pending and will be picked up again: no effect is lost, and none is doubled.
+The handler only verifies, stores, and responds, well under 5 seconds. A worker then reads events where `processed_at IS NULL`, calls the provider status API, applies the conditional transition, and sets `processed_at`. The transition, the outbox insert, and `processed_at` are written in one transaction. If the worker crashes before the commit, nothing is written and the event will be picked up again. The outbox relay, for its part, is at-least-once: fulfillment consumers deduplicate on the payment id. With both in place, no effect is lost, and none is doubled.
 
 ## Reconciliation, the net that catches everything else
 
@@ -156,10 +161,10 @@ Idempotency protects against duplicates. It does not protect against absence: a 
 **Long reconciliation, once a day.** Compare your `payments` table with the previous day's merchant-wallet statement, exported or read through an API. Three gaps are possible:
 
 - **Paid at the provider, `PENDING` or missing on your side**: both the webhook and the poll failed. Apply the transition, then alert.
-- **`SUCCEEDED` on your side, absent from the statement**: this is the serious case. Either a bug, or a forged webhook that passed verification. Freeze fulfillment and investigate.
+- **`SUCCEEDED` on your side, absent from the statement**: this is the serious case. Either a bug in status mapping, a manual change in the database, or a statement cut-off (a payment near midnight). Freeze fulfillment and investigate.
 - **Amount mismatch**: always compare `amount_xof` with the amount confirmed by the API, never with the amount from the webhook or the return URL.
 
-This is where a double-entry ledger earns its place. If every confirmed collection posts an entry (debit the Wave wallet, credit the customer account), the "Wave wallet" account balance must match, to the franc, the real wallet balance. Any gap is an incident, visible in one query.
+This is where a double-entry ledger earns its place. If every confirmed collection posts an entry (debit the Wave wallet, credit the order's receivable or revenue), and Wave's fee posts its own (debit fees expense, credit the Wave wallet) because the amount is gross of fees, the "Wave wallet" account balance must match, to the franc, the real wallet balance. Any gap is an incident, visible in one query.
 
 ## Checklist before production
 

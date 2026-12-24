@@ -8,6 +8,7 @@ type MermaidProps = {
   chart: string;
   title?: string;
   caption?: string;
+  fallbackLabel?: string;
 };
 
 function isC4Chart(chart: string): boolean {
@@ -50,7 +51,12 @@ function getMermaidTheme(resolved: "light" | "dark", chart: string) {
   };
 }
 
-export function Mermaid({ chart, title, caption }: MermaidProps) {
+export function Mermaid({
+  chart,
+  title,
+  caption,
+  fallbackLabel = "Mermaid diagram",
+}: MermaidProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const renderId = useId().replace(/:/g, "");
   const { theme } = useTheme();
@@ -107,7 +113,7 @@ export function Mermaid({ chart, title, caption }: MermaidProps) {
       <div
         ref={containerRef}
         className="mermaid-diagram"
-        aria-label={title ?? "Mermaid diagram"}
+        aria-label={title ?? fallbackLabel}
       />
     </DiagramFigure>
   );

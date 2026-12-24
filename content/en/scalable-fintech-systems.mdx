@@ -38,26 +38,40 @@ Every money movement starts as a **command**, not a side effect. The client owns
 
 Retries are inevitable. Ten retries must equal **one** economic intent.
 
-<CodeBlock title="Idempotency key on the write command">{`import { randomUUID } from "node:crypto";
+<CodeBlock title="Idempotency key on the write command">{`import { createHash, randomUUID } from "node:crypto";
 
 type CreatePayment = {
-  amount: number;
+  /** Integer minor units (XOF has no decimals) — never a float */
+  amountMinor: bigint;
   currency: string;
   /** Client-generated; retries MUST reuse the same key */
   idempotencyKey: string;
 };
 
 export async function createPaymentIntent(cmd: CreatePayment) {
-  const existing = await store.findByIdempotencyKey(cmd.idempotencyKey);
-  if (existing) return existing;
+  const requestHash = createHash("sha256")
+    .update(cmd.currency + ":" + cmd.amountMinor.toString())
+    .digest("hex");
 
-  const intent = {
-    id: randomUUID(),
-    ...cmd,
-    status: "requires_confirmation" as const,
-  };
-  await store.save(intent);
-  return intent;
+  // UNIQUE (idempotency_key): the database arbitrates concurrent retries
+  const inserted = await db.query(
+    "INSERT INTO payment_intents " +
+      "(id, idempotency_key, request_hash, amount_minor, currency, status) " +
+      "VALUES ($1, $2, $3, $4, $5, 'requires_confirmation') " +
+      "ON CONFLICT (idempotency_key) DO NOTHING RETURNING *",
+    [randomUUID(), cmd.idempotencyKey, requestHash, cmd.amountMinor, cmd.currency],
+  );
+  if (inserted.rows[0]) return inserted.rows[0];
+
+  const existing = await db.query(
+    "SELECT * FROM payment_intents WHERE idempotency_key = $1",
+    [cmd.idempotencyKey],
+  );
+  if (existing.rows[0].request_hash !== requestHash) {
+    // Same key, different request: reject, never overwrite
+    throw new HttpError(409, "idempotency key reused with a different request");
+  }
+  return existing.rows[0];
 }`}</CodeBlock>
 
 <Callout variant="info">

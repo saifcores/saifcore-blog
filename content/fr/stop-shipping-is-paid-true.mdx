@@ -2,7 +2,7 @@
 title: "Arrêtez de livrer `isPaid: true`"
 excerpt: >-
   La plupart des bugs paiement sont des bugs de vocabulaire. Accepté n'est pas
-  confirmé. Confirmé n'est pas settled. Le modèle à trois états d'où part ce
+  confirmé. Confirmé n'est pas réglé. Le modèle à trois états d'où part ce
   blog — et pourquoi votre booléen ment à la finance.
 kind: writing
 publishedAt: "2026-08-11"
@@ -22,7 +22,7 @@ seriesPart: 1
 startHere: 1
 ---
 
-Le support a fermé le ticket. L'app affichait du vert. La finance ouvre le fichier de settlement du lundi : trois lignes manquent.
+Le support a fermé le ticket. L'app affichait du vert. La finance a ouvert le fichier de règlement du lundi : trois lignes manquaient.
 
 Personne n'a menti. Votre schéma, si.
 
@@ -30,19 +30,19 @@ Personne n'a menti. Votre schéma, si.
 
 ## Trois états, pas un booléen
 
-| État         | Ce qui s'est vraiment passé                                  | Ce que vous pouvez montrer à l'utilisateur |
-| ------------ | ------------------------------------------------------------ | ------------------------------------------ |
-| **Accepté**  | Le provider a pris la requête ; le débit peut encore échouer | « En cours… »                              |
-| **Confirmé** | Portefeuille / hold carte OK ; le float a bougé              | « Payé » — avec un astérisque côté ops     |
-| **Settled**  | Le fichier batch / banque a fermé la boucle                  | Revenu que la finance reconnaîtra          |
+| État         | Ce qui s'est vraiment passé                                                                    | Ce que vous pouvez montrer à l'utilisateur     |
+| ------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **Accepté**  | Le fournisseur a pris la requête ; le débit peut encore échouer                                | « En cours… »                                  |
+| **Confirmé** | Mobile money : portefeuille débité. Carte : autorisée (fonds bloqués, aucun fonds transféré encore) | « Payé » — avec un astérisque côté ops         |
+| **Réglé**    | Le fichier batch / banque a fermé la boucle                                                    | Encaissement que la finance peut rapprocher    |
 
-Les rails carte appellent ça auth → capture → settlement. Le mobile money le cache souvent derrière un seul callback nommé `SUCCESS`. Même argent. Même piège. Noms différents.
+Les rails carte découpent cela plus finement : autorisation → capture → compensation/règlement. Le mobile money le cache souvent derrière un seul callback nommé `SUCCESS`. Même argent. Même piège. Noms différents.
 
-Si votre modèle de domaine a un seul booléen, vous mentirez tôt ou tard à au moins une audience : le client, le support, ou la finance.
+Si votre modèle de domaine a un seul booléen, vous mentirez tôt ou tard à au moins un interlocuteur : le client, le support, ou la finance.
 
 ## Pourquoi c'est le point d'entrée
 
-Ce blog s'adresse aux équipes qui déplacent de l'argent là où les callbacks arrivent en retard, où les providers sont lents-pas-down, et où « ça marche en staging » ne veut plus rien dire sur onze filiales.
+Ce blog s'adresse aux équipes qui déplacent de l'argent là où les callbacks arrivent en retard, où les fournisseurs sont lents sans être en panne, et où « ça marche en staging » ne veut plus rien dire sur onze filiales.
 
 Le reste du catalogue, c'est la même thèse, appliquée :
 
@@ -54,11 +54,11 @@ Le reste du catalogue, c'est la même thèse, appliquée :
 ## La règle qui survit à tous les rails
 
 ```text
-Copie UI  ≠  statut provider  ≠  vérité ledger  ≠  settlement banque
+Libellé UI  ≠  statut fournisseur  ≠  vérité ledger  ≠  règlement bancaire
 ```
 
-Mappez chacun à un état explicite. Persistez les transitions. Réconciliez à l'horaire. Ne laissez jamais un spinner inventer de la certitude.
+Associez chacun à un état explicite. Persistez les transitions. Rapprochez à intervalle fixe. Ne laissez jamais un spinner inventer de la certitude.
 
-> **Shippez des états que la finance peut défendre. Les booléens, c'est pour les feature flags — pas pour l'argent.**
+> **Livrez des états que la finance peut défendre. Les booléens, c'est pour les feature flags — pas pour l'argent.**
 
-La suite, c'est ce qui arrive quand vous shipez les trois états et copiez encore le mot du provider : [Le callback qui a dit `SUCCESS`](/fr/articles/when-success-is-not-settled).
+La suite, c'est ce qui arrive quand vous livrez les trois états et copiez encore le mot du fournisseur : [Le callback qui a dit `SUCCESS`](/fr/articles/when-success-is-not-settled).

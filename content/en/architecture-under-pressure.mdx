@@ -41,7 +41,7 @@ If a section is missing, the piece is a take, not a decision.
 
 ### 1. Situation
 
-Payout `PAY-33108`, 85,000 XOF. The PSP does not go down — it goes **slow** (5–8s). The client timeout is 3s. The API returns 500. The client fires the same payout again. Then again. Ninety seconds, three requests, one sale.
+Payout `PAY-33108`, 85,000 XOF. The PSP does not go down — it goes **slow** (5–8s). The client timeout is 3s, so it never sees the API's 500 — only a timeout. The client fires the same payout again. Then again. Ninety seconds, three requests, one sale.
 
 ### 2. Naïve architecture
 
@@ -51,7 +51,7 @@ Treat each inbound HTTP request as a new command. A timeout looks like “the de
 
 - **A** — New UUID on every attempt. Simple client. No memory of intent.
 - **B** — Client-supplied idempotency header. Works until the retry loop mints a fresh key.
-- **C** — Key hashed from **merchant + order + amount**. The business intent, not the ticket.
+- **C** — Key bound to the intent: generated once per intent, or derived server-side from **merchant + order**. Never from the amount. The business intent, not the ticket.
 
 ### 4. Trade-offs
 
@@ -63,7 +63,7 @@ Treat each inbound HTTP request as a new command. A timeout looks like “the de
 
 ### 5. Decision
 
-**C.** The endpoint rejects a random UUID. All three retries carry the same key. Calls two and three return the original in-flight response. No second transfer.
+**C.** The server derives the key from merchant + order, so no retry loop can mint a fresh one. All three retries map to the same key. Calls two and three return the original in-flight response. The same key with a different amount gets a 409: a corrected amount means cancelling the first intent, not slipping in a second one. No second transfer.
 
 Same rule as [the retry storm that almost paid a merchant twice](/articles/retry-storm-double-payout).
 

@@ -3,7 +3,8 @@ import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import { Adr } from "@/components/mdx/adr";
-import { mdxComponents } from "@/components/mdx";
+import { getMdxComponents } from "@/components/mdx";
+import { rehypeFrenchTypography } from "./french-typography";
 
 type AdrLabels = {
   statusLabel: string;
@@ -12,9 +13,13 @@ type AdrLabels = {
   consequencesLabel: string;
 };
 
-export async function renderMdx(source: string, adrLabels?: AdrLabels) {
+export async function renderMdx(
+  source: string,
+  adrLabels?: AdrLabels,
+  locale: "en" | "fr" = "en",
+) {
   const components = {
-    ...mdxComponents,
+    ...getMdxComponents(locale),
     Adr: (props: ComponentProps<typeof Adr>) => (
       <Adr {...props} {...adrLabels} />
     ),
@@ -26,7 +31,10 @@ export async function renderMdx(source: string, adrLabels?: AdrLabels) {
     options: {
       mdxOptions: {
         remarkPlugins: [remarkGfm],
-        rehypePlugins: [rehypeSlug],
+        rehypePlugins:
+          locale === "fr"
+            ? [rehypeSlug, rehypeFrenchTypography]
+            : [rehypeSlug],
       },
     },
   });

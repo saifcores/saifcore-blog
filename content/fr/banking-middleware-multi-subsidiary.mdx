@@ -17,7 +17,7 @@ draft: true
 cover: /images/articles/banking-middleware-multi-subsidiary.png
 ---
 
-Une banque multi-filiales n'a pas besoin d'une autre couche API fine. Elle a besoin d'une **frontière contrôlée** entre des cores fragiles, des équipes produit rapides, et des partenaires externes.
+Une banque multi-filiales n'a pas besoin d'une autre mince couche API. Elle a besoin d'une **frontière contrôlée** entre des cores fragiles, des équipes produit rapides, et des partenaires externes.
 
 Le middleware doit normaliser identité, contrats, rate limits, pistes d'audit et visibilité ops — sans devenir la décharge de chaque exception.
 
@@ -29,7 +29,7 @@ La première décision de design est l'ownership :
 - qui approuve un changement **breaking** ?
 - où vit l'**OpenAPI canonique** ?
 
-Une fois c'est explicite, la gateway peut imposer versioning, authentification, validation d'entrée et corrélation **avant** que le trafic n'atteigne les services de domaine ou l'adapter core banking.
+Une fois que c'est explicite, la gateway peut imposer versioning, authentification, validation d'entrée et corrélation **avant** que le trafic n'atteigne les services de domaine ou l'adapter core banking.
 
 <Callout variant="info">
   Un middleware bancaire réussit quand les incidents deviennent traçables :
@@ -39,7 +39,7 @@ Une fois c'est explicite, la gateway peut imposer versioning, authentification, 
 
 ## Concevoir pour la variance filiale
 
-Les filiales partagent rarement les mêmes règles : limites, contrôles de conformité, SLA partenaires, fenêtres de settlement. Gardez ces différences dans la **policy et la configuration**, pas dans des services forqués.
+Les filiales partagent rarement les mêmes règles : limites, contrôles de conformité, SLA partenaires, fenêtres de settlement. Gardez ces différences dans la **policy et la configuration**, pas dans des services dupliqués.
 
 | Cœur plateforme partagé | Policy locale / filiale |
 | --- | --- |

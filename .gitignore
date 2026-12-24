@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# scratch cover images
+/.tmp-covers/
+
 # Override global gitignore rules that ignore any `lib/` directory
 !/src/lib/
 !/src/lib/**

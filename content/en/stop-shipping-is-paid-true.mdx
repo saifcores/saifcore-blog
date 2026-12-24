@@ -30,13 +30,13 @@ Nobody lied. Your schema did.
 
 ## Three states, not one boolean
 
-| State         | What actually happened                          | What you may show the user         |
-| ------------- | ----------------------------------------------- | ---------------------------------- |
-| **Accepted**  | Provider took the request; debit may still fail | "Processing…"                      |
-| **Confirmed** | Wallet / card hold succeeded; float moved       | "Paid" — with an asterisk ops owns |
-| **Settled**   | Batch / bank file closed the loop               | Revenue finance will recognize     |
+| State         | What actually happened                                                          | What you may show the user         |
+| ------------- | ------------------------------------------------------------------------------- | ---------------------------------- |
+| **Accepted**  | Provider took the request; debit may still fail                                 | "Processing…"                      |
+| **Confirmed** | Mobile money: wallet debited. Card: authorized (hold placed, no funds moved yet) | "Paid" — with an asterisk ops owns |
+| **Settled**   | Batch / bank file closed the loop                                               | Cash finance can reconcile         |
 
-Card rails call these auth → capture → settlement. Mobile money often hides them behind one callback named `SUCCESS`. Same money. Same trap. Different names.
+Card rails split this further: authorization → capture → clearing/settlement. Mobile money often hides them behind one callback named `SUCCESS`. Same money. Same trap. Different names.
 
 If your domain model has a single boolean, you will eventually lie to at least one audience: the customer, support, or finance.
 

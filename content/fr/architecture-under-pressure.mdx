@@ -1,8 +1,9 @@
 ---
 title: Architecture sous pression
 excerpt: >-
-  Une transaction est débitée. Le PSP timeout. Votre API retourne 500. Le client
-  réessaie. Que faites-vous ? L'outline en sept mouvements de ce blog.
+  Une transaction est débitée. Le PSP ne répond pas à temps. Votre API retourne
+  500. Le client réessaie. Que faites-vous ? La trame en sept mouvements de ce
+  blog.
 kind: document
 publishedAt: '2026-09-07'
 tags:
@@ -19,7 +20,7 @@ topic: reliability
 ---
 Chaque article de ce blog part d'un **scénario réel**, pas d'une définition.
 
-Une transaction est débitée. Le PSP timeout. Votre API retourne 500. Le client réessaie. **Que faites-vous ?**
+Une transaction est débitée. Le PSP ne répond pas à temps. Votre API retourne 500. Le client réessaie. **Que faites-vous ?**
 
 Puis les mêmes sept mouvements, dans l'ordre. Recruteurs, managers et ingénieurs doivent pouvoir suivre la pression sans glossaire.
 
@@ -31,17 +32,17 @@ Puis les mêmes sept mouvements, dans l'ordre. Recruteurs, managers et ingénieu
 | 2 | **Architecture naïve** | Pourquoi le design évident échoue. |
 | 3 | **Options** | A / B / C — de vraies alternatives. |
 | 4 | **Trade-offs** | Coût, complexité, cohérence, disponibilité. |
-| 5 | **Décision** | Ton choix, et pourquoi. |
+| 5 | **Décision** | Votre choix, et pourquoi. |
 | 6 | **Scénario de panne** | Comment le système se comporte *pendant* l'incident. |
 | 7 | **Leçon d'architecture** | Le principe qui survit au prochain rail. |
 
 S'il manque une section, le texte est un avis, pas une décision.
 
-## Exemple travaillé
+## Exemple concret
 
 ### 1. Situation
 
-Payout `PAY-33108`, 85 000 XOF. Le PSP ne tombe pas — il devient **lent** (5–8 s). Le timeout client est à 3 s. L'API retourne 500. Le client renvoie le même payout. Puis encore. Quatre-vingt-dix secondes, trois requêtes, une vente.
+Payout `PAY-33108`, 85 000 XOF. Le PSP ne tombe pas — il devient **lent** (5–8 s). Le timeout client est à 3 s : il ne voit jamais le 500 de l'API, seulement un timeout. Le client renvoie le même payout. Puis encore. Quatre-vingt-dix secondes, trois requêtes, une vente.
 
 ### 2. Architecture naïve
 
@@ -51,7 +52,7 @@ Traiter chaque requête HTTP comme une nouvelle commande. Un timeout ressemble �
 
 - **A** — Nouvel UUID à chaque tentative. Client simple. Aucune mémoire de l'intention.
 - **B** — Header d'idempotence fourni par le client. Tient jusqu'à ce que la boucle de retry fabrique une clé fraîche.
-- **C** — Clé hashée à partir de **marchand + commande + montant**. L'intention métier, pas le ticket.
+- **C** — Clé liée à l'intention : générée une seule fois par intention, ou dérivée côté serveur de **marchand + commande**. Jamais du montant. L'intention métier, pas le ticket.
 
 ### 4. Trade-offs
 
@@ -63,7 +64,7 @@ Traiter chaque requête HTTP comme une nouvelle commande. Un timeout ressemble �
 
 ### 5. Décision
 
-**C.** L'endpoint refuse un UUID aléatoire. Les trois retries portent la même clé. Les appels deux et trois renvoient la réponse d'origine, déjà en vol. Pas de second virement.
+**C.** Le serveur dérive la clé de marchand + commande : aucune boucle de retry ne peut en fabriquer une fraîche. Les trois retries correspondent à la même clé. Les appels deux et trois renvoient la réponse d'origine, déjà en vol. La même clé avec un montant différent reçoit un 409 : corriger un montant, c'est annuler la première intention, pas en glisser une seconde. Pas de second virement.
 
 Même règle que [la tempête de retries qui a failli payer un marchand deux fois](/fr/articles/retry-storm-double-payout).
 
@@ -79,11 +80,11 @@ Les retries sont inévitables. Le silence n'autorise pas à bouger l'argent une 
 
 <Callout variant="warning">
   Si la clé peut changer entre deux tentatives, le filet n'a jamais existé.
-  Le design naïf a toujours l'air correct en staging — le staging timeout
-  rarement.
+  Le design naïf a toujours l'air correct en staging — le staging tombe
+  rarement en timeout.
 </Callout>
 
-## Copier cet outline
+## Copier cette trame
 
 ```md
 <!-- Ouverture : 4–6 phrases. Débit / timeout / statut / retry. Finir sur « Que faites-vous ? » -->
@@ -97,7 +98,7 @@ Les retries sont inévitables. Le silence n'autorise pas à bouger l'argent une 
 ## Leçon d'architecture
 ```
 
-Remplis le tableau de trade-offs **avant** d'écrire la décision. Si tu ne peux pas nommer un vrai B, tu n'as pas décidé — tu as raconté A.
+Remplissez le tableau de trade-offs **avant** d'écrire la décision. Si vous ne pouvez pas nommer un vrai B, vous n'avez pas décidé — vous avez raconté A.
 
 ## Barre de qualité
 
@@ -111,6 +112,6 @@ Remplis le tableau de trade-offs **avant** d'écrire la décision. Si tu ne peux
 
 ## En résumé
 
-Un texte d'architecture sans options ni trade-offs est une war story. Sans scénario de panne, c'est un slide.
+Un texte d'architecture sans options ni trade-offs est une war story. Sans scénario de panne, c'est une diapositive.
 
-> **Pars de l'incident. Finis sur le principe. Les sept mouvements sont le chemin de l'un à l'autre sans mentir à la finance.**
+> **Partez de l'incident. Finissez sur le principe. Les sept mouvements sont le chemin de l'un à l'autre sans mentir à la finance.**

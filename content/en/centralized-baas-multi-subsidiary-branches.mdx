@@ -62,7 +62,7 @@ flowchart TB
 ## Architecture pillars of multi-subsidiary BaaS
 
 1. **Tenancy first** — every command, event, and row carries an explicit `entityId`; isolation is a product feature, not an afterthought filter.
-2. **Ledger per subsidiary** — balances and double-entry books never cross legal entities; group views are aggregations, not a mega-ledger.
+2. **Ledger per subsidiary** — balances and double-entry books never cross legal entities; group views are aggregations, not a mega-ledger. Cross-entity movements are booked as intercompany entries (due-to / due-from) in both ledgers and eliminated at consolidation.
 3. **Parametric product catalogue** — shared primitives (account, transfer, fee) with local rules, limits, and fees instead of forked services.
 4. **Identity and branch scope** — a teller sees one agency; a subsidiary ops role sees one entity; group roles are rare and audited.
 5. **Dual reporting** — regulatory and financial close per subsidiary, plus group consolidations that never weaken entity controls.

@@ -14,6 +14,7 @@ export function CommandPalette() {
   const { entries, open, query, setQuery, closeSearch, openSearch } = useSearch();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const [active, setActive] = useState(0);
   const hits = useMemo(() => searchEntries(entries, query), [entries, query]);
@@ -46,20 +47,44 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, closeSearch, openSearch]);
 
-  useEffect(() => {
-    if (!open) return;
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+  const [resetKey, setResetKey] = useState({ open, query });
+  if (resetKey.open !== open || resetKey.query !== query) {
+    setResetKey({ open, query });
     setActive(0);
-    return () => cancelAnimationFrame(frame);
-  }, [open]);
+  }
 
   useEffect(() => {
-    setActive(0);
-  }, [query]);
+    if (!open) return;
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
 
   function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Tab") {
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'input, button:not([tabindex="-1"]), a[href]:not([tabindex="-1"])',
+      );
+      if (!focusable || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       closeSearch();
@@ -98,6 +123,7 @@ export function CommandPalette() {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t("label")}
@@ -110,6 +136,10 @@ export function CommandPalette() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("placeholder")}
+            role="combobox"
+            aria-label={t("label")}
+            aria-expanded={selectable > 0}
+            aria-autocomplete="list"
             aria-controls={listId}
             aria-activedescendant={
               selectable > 0 ? `${listId}-${active}` : undefined
@@ -119,25 +149,42 @@ export function CommandPalette() {
           <button
             type="button"
             onClick={closeSearch}
+            aria-label={t("close")}
             className="font-mono text-[11px] text-[var(--ink3)]"
           >
             esc
           </button>
         </div>
 
-        <div id={listId} className="max-h-[50vh] overflow-y-auto p-2">
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={t("label")}
+          className="max-h-[50vh] overflow-y-auto p-2"
+        >
           {hits.articles.length > 0 && (
-            <p className="px-2 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink3)] uppercase">
+            <p
+              aria-hidden
+              className="px-2 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink3)] uppercase"
+            >
               {query.trim() ? t("articles") : t("recent")} · {hits.articles.length}
             </p>
           )}
-          <ul>
+          <ul
+            role="group"
+            aria-label={query.trim() ? t("articles") : t("recent")}
+          >
             {hits.articles.map((article, index) => (
-              <li key={article.slug}>
+              <li
+                key={article.slug}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === active}
+              >
                 <Link
-                  id={`${listId}-${index}`}
                   href={`/articles/${article.slug}`}
                   onClick={closeSearch}
+                  tabIndex={-1}
                   data-active={index === active}
                   className="flex items-baseline justify-between gap-4 rounded-xl px-2 py-2 text-sm data-[active=true]:bg-[var(--subtle)]"
                 >
@@ -157,17 +204,25 @@ export function CommandPalette() {
 
           {hits.tags.length > 0 && (
             <>
-              <p className="mt-2 px-2 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink3)] uppercase">
+              <p
+                aria-hidden
+                className="mt-2 px-2 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink3)] uppercase"
+              >
                 {t("tags")}
               </p>
-              <ul>
+              <ul role="group" aria-label={t("tags")}>
                 {hits.tags.map((tag, index) => {
                   const itemIndex = hits.articles.length + index;
                   return (
-                    <li key={tag.tag}>
+                    <li
+                      key={tag.tag}
+                      id={`${listId}-${itemIndex}`}
+                      role="option"
+                      aria-selected={itemIndex === active}
+                    >
                       <button
-                        id={`${listId}-${itemIndex}`}
                         type="button"
+                        tabIndex={-1}
                         data-active={itemIndex === active}
                         onClick={() => setQuery(tag.tag)}
                         className="flex w-full items-baseline justify-between rounded-xl px-2 py-2 text-left text-sm data-[active=true]:bg-[var(--subtle)]"
@@ -185,7 +240,9 @@ export function CommandPalette() {
               </ul>
             </>
           )}
+        </div>
 
+        <div className="max-h-[50vh] overflow-y-auto px-2">
           {query.trim() && hits.articles.length === 0 && hits.tags.length === 0 && (
             <div className="px-3 py-6">
               <p className="font-mono text-[11px] text-[var(--ink3)]">0</p>

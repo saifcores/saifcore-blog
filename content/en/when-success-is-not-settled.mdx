@@ -14,7 +14,7 @@ tags:
 relatedProjects:
   - pan-african-payment-sdk
   - double-entry-ledger
-cover: /images/articles/when-success-is-not-settled.png
+cover: /images/articles/when-success-is-not-settled.svg
 topic: payments
 series: payment-states-that-lie
 seriesPart: 2
@@ -25,7 +25,7 @@ Finance opens the settlement file on Monday morning. Three rows from Friday's mo
 
 The provider was not lying. Your system mapped **`SUCCESS` to settled** when the provider only meant **accepted for processing**.
 
-This is the most common reconciliation gap we see in West African fintech audits. It is also the direct sequel to [mobile money integration patterns](/articles/mobile-money-integration-patterns): same rails, sharper vocabulary.
+This is one of the most common gaps we see in West African fintech audits. It is also the direct sequel to [mobile money integration patterns](/articles/mobile-money-integration-patterns): same rails, sharper vocabulary.
 
 ## Three meanings hiding in one word
 
@@ -37,7 +37,7 @@ On paper, every provider exposes something like `SUCCESS`, `FAILED`, or `PENDING
 | **Confirmed** | User wallet debited; funds in float        | Liability moves; still not bank-settled   |
 | **Settled**   | Batch file / bank transfer closed the loop | Can match settlement report line-for-line |
 
-Wave, Orange Money, and Free Money do not use the same names. Some send `SUCCESS` on the first callback and never send a second. Others send `COMPLETED` days later in a CSV. A few expose a status API where `SUCCESS` still returns `settlementStatus: PENDING`.
+Wave, Orange Money, and Free Money do not use the same names. The patterns below are illustrative — seen across rails, not quoted from any one provider's API. Some integrations send `SUCCESS` on the first callback and never send a second. Others report `COMPLETED` days later in a CSV. A few expose a status API where `SUCCESS` still comes back alongside something like `settlementStatus: PENDING`.
 
 If your domain model has one boolean — `isSuccessful` — you will eventually lie to at least one audience.
 
@@ -55,7 +55,7 @@ flowchart TB
 
 Finance opened the batch file. `OM-88421` was not in it.
 
-Here is what the weekend hid. Friday 16:44, a `FAILED` callback left the provider. Your endpoint was saturated: it never landed. Saturday, the status API still said success — settlement still pending. Nobody in ops checked — the ticket was already green.
+Here is what the weekend hid. Friday 16:44, a `FAILED` callback left the provider. Your endpoint was saturated, and the provider's retries ran out: it never landed. Saturday, the status API still said success — settlement still pending. Nobody in ops checked — the ticket was already green.
 
 Three systems, three truths. The app says paid. The provider says pending. The bank says nothing. The 15,000 XOF never moved.
 
@@ -73,12 +73,12 @@ The first `SUCCESS` is an **ACK**: the request was received. Processing. Not Pai
 
 A provider status is not a business status. It is an event to interpret.
 
-These are not three translations of the same word. They are three different facts:
+These are not three translations of the same word. They are three different facts, plus failure:
 
-**ACK** — the provider received or accepted the request.
-**CAPTURED** — value actually moved on the rail: debit or credit.
-**SETTLED** — finance recognizes the row in settlement or reconciliation.
-**FAILED** even if an earlier callback announced success.
+- **ACK** — the provider received or accepted the request.
+- **CAPTURED** — value actually moved on the rail: debit or credit.
+- **SETTLED** — finance recognizes the row in settlement or reconciliation.
+- **FAILED** — the payment failed, even if an earlier callback announced success.
 
 ```mermaid
 flowchart LR
@@ -94,7 +94,7 @@ Never set `settledAt` on the first callback. The handler that maps instead of co
 
 ## The Monday that should have happened
 
-If Friday's `SUCCESS` had become ACK, the app would have said _Processing_. Support would have seen an active intent. The missed `FAILED` would have surfaced on the next poll. And Monday's file would have been accurate: no row, because nothing was captured.
+If Friday's `SUCCESS` had become ACK, the app would have said _Processing_. Support would have seen an active intent. The missed `FAILED` would have surfaced when the ACK aged past its capture deadline — or, at the latest, at reconciliation against the provider statement. And the ledger would have matched Monday's file: no row, because nothing was captured.
 
 Finance would not have been hunting a ghost in a green launch. They would have been handling one stuck payment.
 

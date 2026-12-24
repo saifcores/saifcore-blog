@@ -26,15 +26,15 @@ Une revue utile est courte, adversariale au bon sens, et se termine avec des own
 - Un consensus qui s'évapore au premier incident
 - Aucune trace qu'un nouveau collaborateur peut lire en vingt minutes
 
-Si la réunion ne laisse pas derrière elle une décision searchable, c'était du théâtre.
+Si la réunion ne laisse pas derrière elle une décision consultable, c'était du théâtre.
 
 ## Le contrat : ADR d'une page
 
 <Adr
   status="Accepted · 2024-12-05"
   context="Les squads passaient des demi-journées en forums d'architecture sans décision enregistrée. Le produit avait besoin d'aligner plus vite latence / coût / conformité sans escalader chaque choix à un comité."
-  decision="Adopter un ADR d'une page par décision matérielle : contexte (avec liens), décision, conséquences (positives et négatives), et un trigger de revisit explicite (seuil métrique, date, ou événement réglementaire). Les revues de plus de 45 minutes sont découpées ou annulées."
-  consequences="Positif : décisions searchable dans Git ; les nouveaux lisent l'historique plutôt que le lore. Négatif : discipline requise pour mettre à jour le statut quand les hypothèses changent ; accepted n'est pas éternel sans trigger."
+  decision="Adopter un ADR d'une page par décision structurante : contexte (avec liens), décision, conséquences (positives et négatives), et un trigger de revisit explicite (seuil métrique, date, ou événement réglementaire). Les revues de plus de 45 minutes sont découpées ou annulées."
+  consequences="Positif : décisions consultables dans Git ; les nouveaux lisent l'historique plutôt que le lore. Négatif : discipline requise pour mettre à jour le statut quand les hypothèses changent ; accepted n'est pas éternel sans trigger."
 />
 
 ## Comment tenir la salle
@@ -58,7 +58,7 @@ flowchart LR
   Draft["Draft ADR"] --> Review["Revue 45 min"]
   Review --> Accept["Accepted + trigger"]
   Review --> Reject["Rejected + pourquoi"]
-  Accept --> Git["Searchable dans Git"]
+  Accept --> Git["Consultable dans Git"]
   Reject --> Git
   Git --> Revisit["Trigger → nouvel ADR"]
 ```
@@ -71,6 +71,6 @@ flowchart LR
 
 ## En résumé
 
-Ce format scale du seed aux orgs multi-lignes parce qu'il optimise pour la **clarté et la mémoire**, pas le nombre de slides.
+Ce format passe à l'échelle du seed aux orgs multi-lignes parce qu'il optimise pour la **clarté et la mémoire**, pas le nombre de slides.
 
 > **Une revue d'architecture qui ne laisse pas une décision dans Git n'a pas eu lieu.**

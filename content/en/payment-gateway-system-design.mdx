@@ -44,7 +44,7 @@ Why merchants use a gateway instead of wiring card networks themselves: licenses
 Card money does not move in one hop. Three stages matter:
 
 1. **Authorization** — lock funds on the customer's account; fraud checks; may include 3-D Secure redirects (same shape as OAuth).
-2. **Capture** — confirm the auth; the network commits to moving the money. Idempotent on the network side for a given `auth_id`.
+2. **Capture** — confirm the auth; the network commits to moving the money. Partial and multiple captures exist, so the gateway keeps its own idempotency key per capture instead of relying on `auth_id`.
 3. **Settlement** — banks actually move balances between accounts (often batch, hours to days later).
 
 A useful mental model: auth ≈ begin transaction, capture ≈ commit, settlement ≈ replication to the follower that finance trusts.
@@ -157,14 +157,22 @@ Use compare-and-swap on status so only one winner talks to the network:
 UPDATE payments
 SET status = 'authorizing'
 WHERE id = $id AND status = 'new';
--- proceed to Authorize only if rows_affected = 1
+-- proceed to Authorize only if rows_affected = 1,
+-- sending the payment id as the gateway reference
 
 UPDATE payments
 SET status = 'authorized', auth_id = $auth_id
 WHERE id = $id AND status = 'authorizing';
+
+-- timeout sweeper: payments stuck mid-authorization
+SELECT id FROM payments
+WHERE status = 'authorizing'
+  AND updated_at < now() - interval '2 minutes';
 ```
 
-Capture is idempotent at the network for a given `auth_id`, so safe retries are possible once you own that id. Same idea as the [retry storm that almost paid a merchant twice](/articles/retry-storm-double-payout): the business key (here, payment id + status machine) must survive timeouts.
+Every Authorize call carries a gateway reference, so a lost response can still be traced to one payment. A process can die between the two updates and leave a row in `authorizing` forever: a **timeout sweeper** queries the network status by that reference, then records the auth, voids it, or marks the payment failed. It never re-authorizes blindly.
+
+Capture retries need the same discipline. Partial and multi-capture exist, so the network cannot deduplicate on `auth_id` alone: the gateway keeps its own idempotency key per capture (payment id + capture sequence) and sends it with every capture call. Same idea as the [retry storm that almost paid a merchant twice](/articles/retry-storm-double-payout): the business key (here, payment id + status machine) must survive timeouts.
 
 <Callout variant="warning">
   If two threads both see status <code>new</code> and both call Authorize, you
@@ -189,10 +197,18 @@ It works for demos and low traffic. It breaks on real operations:
 
 Payment success has independent side effects: webhooks, ledger projections, notifications, analytics. They fail and delay independently. Put them behind a **message broker** (Kafka or equivalent) with dedicated workers per concern.
 
+The API must not write the payment store and publish to the broker as two separate steps: a crash between them loses an event or announces one that never committed. Write the state change and an **outbox** row in the same database transaction; a relay (or CDC on the outbox table) publishes to the broker.
+
 ```mermaid
 flowchart LR
-  API[Payment API] --> PayDB[(Payment store)]
-  API --> Q[Payment events]
+  subgraph tx ["One DB transaction"]
+    PayDB[(Payment store)]
+    Outbox[(Outbox table)]
+  end
+  API[Payment API] --> PayDB
+  API --> Outbox
+  Outbox --> Relay[Outbox relay / CDC]
+  Relay --> Q[Payment events]
   Q --> W1[Webhook workers]
   Q --> W2[Ledger workers]
   Q --> W3[Notify / derived]
@@ -230,7 +246,7 @@ Sharding payments by payment id makes merchant dashboards a scatter/gather night
 | ------------------ | ------------------------- | ----------------------------- | -------------------------------------------------------------- |
 | **Payment store**  | Linearizable              | Consensus (Raft/Paxos family) | Hot path decisions; no stale "still `new`" reads               |
 | **Merchant store** | Eventual                  | Leader–follower async OK      | Dashboard lag of minutes is product-tolerable                  |
-| **Audit / ledger** | Durable, eventual         | Leaderless / multi-leader     | Must not lose entries; little concurrent update per row        |
+| **Audit / ledger** | Durable, ordered postings | Single leader (or consensus) per account/shard | Must not lose or reorder entries; only balance projections are eventually consistent |
 | **Event queue**    | Quorum / replicated log   | Kafka-style ISR               | No silent drop of payment events                               |
 | **Retry store**    | Durable, not linearizable | Leaderless / multi-leader     | At-least-once jobs; lost rows = lost money or silent merchants |
 
@@ -252,7 +268,7 @@ Card networks are one rail. Wave, Orange Money, and Free Money are another. The 
 | Payout + bank reconciliation | Merchant settlement files + float reconciliation                                            |
 | Ledger balanced entries      | Same — see the [ledger ADR](/articles/adr-double-entry-ledger-payments)                     |
 
-Eleven subsidiaries with eleven webhook quirks is an operating problem on top of this contract — not a reason to skip the contract. See [eleven subsidiaries, eleven ways to break a webhook](/articles/eleven-subsidiaries-eleven-ways-to-break-a-webhook).
+Eleven subsidiaries with eleven webhook quirks is an operating problem on top of this contract — not a reason to skip the contract.
 
 ## What to defend in a design review
 

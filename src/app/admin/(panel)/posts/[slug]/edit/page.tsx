@@ -14,15 +14,5 @@ export default async function EditArticlePage({ params }: Props) {
     notFound();
   }
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-        Edit article
-      </h1>
-      <p className="mt-1 font-mono text-sm text-[var(--text-muted)]">{slug}</p>
-      <div className="mt-8">
-        <ArticleEditor mode="edit" initialSlug={slug} initialPair={pair} />
-      </div>
-    </div>
-  );
+  return <ArticleEditor mode="edit" initialSlug={slug} initialPair={pair} />;
 }
